@@ -87,12 +87,6 @@ First launch: right-click **icetray** and choose **Open**, or allow the app in *
 xattr -dr com.apple.quarantine /Applications/icetray.app
 ```
 
-Build locally on a Mac:
-
-```bash
-wails3 task darwin:package:universal
-```
-
 ## GoStream
 
 To run your own Icecast radio stream, see [GoStream](https://github.com/jdbnet/gostream)
