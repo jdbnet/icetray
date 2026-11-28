@@ -2,7 +2,7 @@
 
 package player
 
-import "github.com/gopxl/beep"
+import "github.com/gopxl/beep/v2"
 
 func stabilizeHandoffOutput(_ beep.Streamer) {}
 

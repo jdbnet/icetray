@@ -4,7 +4,7 @@ import (
 	"math"
 	"sync"
 
-	"github.com/gopxl/beep"
+	"github.com/gopxl/beep/v2"
 )
 
 // crossfadeStreamer mixes outgoing and incoming audio with complementary cos/sin gains.

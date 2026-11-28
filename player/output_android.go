@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/ebitengine/oto/v3"
-	"github.com/gopxl/beep"
+	"github.com/gopxl/beep/v2"
 
 	"github.com/jdbnet/icetray/logger"
 )

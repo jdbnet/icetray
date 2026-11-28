@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gopxl/beep"
+	"github.com/gopxl/beep/v2"
 )
 
 func TestCrossfadeSequentialZeroDuration(t *testing.T) {

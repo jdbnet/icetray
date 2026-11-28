@@ -5,7 +5,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gopxl/beep"
+	"github.com/gopxl/beep/v2"
 )
 
 // smoothFader smoothly fades audio in at stream start and out on Stop to avoid clicks and pops.

@@ -3,7 +3,7 @@ package player
 import (
 	"time"
 
-	"github.com/gopxl/beep"
+	"github.com/gopxl/beep/v2"
 )
 
 type streamHandoff struct {

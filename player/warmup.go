@@ -3,7 +3,7 @@ package player
 import (
 	"time"
 
-	"github.com/gopxl/beep"
+	"github.com/gopxl/beep/v2"
 )
 
 // playbackWarmupDuration is PCM discarded after decode/resample so filters and the MP3 decoder settle.

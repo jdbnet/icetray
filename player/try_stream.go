@@ -1,7 +1,7 @@
 package player
 
 import (
-	"github.com/gopxl/beep"
+	"github.com/gopxl/beep/v2"
 )
 
 // streamFill reads until samples is full or the stream ends.

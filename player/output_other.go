@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gopxl/beep"
-	"github.com/gopxl/beep/speaker"
+	"github.com/gopxl/beep/v2"
+	"github.com/gopxl/beep/v2/speaker"
 )
 
 // outputRelay is the sole streamer registered with beep's speaker; swaps avoid Clear/Play glitches.
