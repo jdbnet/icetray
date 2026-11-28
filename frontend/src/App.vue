@@ -541,11 +541,11 @@ onUnmounted(() => {
             <span class="setting-switch-track" />
           </label>
         </div>
-        <div class="setting-row flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="setting-row">
           <div class="setting-copy">
             <p class="setting-title">Stream crossfade</p>
           </div>
-          <div class="flex w-full items-center gap-3 sm:w-52 sm:shrink-0">
+          <div class="flex w-36 shrink-0 items-center gap-3 sm:w-52">
             <input
               type="range"
               min="0"
@@ -576,7 +576,7 @@ onUnmounted(() => {
             <span class="setting-switch-track" />
           </label>
         </div>
-        <div class="setting-row flex-col items-stretch gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div class="setting-row">
           <div class="setting-copy">
             <p class="setting-title">Backup streams</p>
             <p v-if="backupMessage" class="mt-2 text-sm text-emerald-300/90">{{ backupMessage }}</p>
