@@ -62,6 +62,7 @@ jobs:
             dist/icetray-windows-arm64-setup.exe
             dist/icetray_*_amd64.deb
             dist/icetray-headless_*_amd64.deb
+            dist/icetray-*-x86_64.pkg.tar.zst
 
   build-arm64:
     needs: version
@@ -95,6 +96,7 @@ jobs:
             dist/icetray-headless-linux-arm64
             dist/icetray_*_arm64.deb
             dist/icetray-headless_*_arm64.deb
+            dist/icetray-*-aarch64.pkg.tar.zst
 
   build-android:
     needs: version
@@ -262,11 +264,14 @@ jobs:
             dist/icetray_*_arm64.deb
             dist/icetray-headless_*_amd64.deb
             dist/icetray-headless_*_arm64.deb
+            dist/icetray-*-x86_64.pkg.tar.zst
+            dist/icetray-*-aarch64.pkg.tar.zst
             dist/icetray-macos-universal.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload to Aptuary
+        # APTUARY_URL is the upload listener base URL, not an apt or pacman download URL.
         env:
           VERSION: ${{ needs.version.outputs.version }}
           APTUARY_URL: ${{ secrets.APTUARY_URL }}
@@ -279,10 +284,10 @@ jobs:
           BASE="${APTUARY_URL%/}"
           QUERY="distribution=${APTUARY_DISTRIBUTION}&component=${APTUARY_COMPONENT}"
           shopt -s nullglob
-          for deb in dist/icetray_${VERSION}_*.deb dist/icetray-headless_${VERSION}_*.deb; do
-            echo "Uploading ${deb}"
+          for pkg in dist/icetray_${VERSION}_*.deb dist/icetray-headless_${VERSION}_*.deb dist/icetray-*.pkg.tar.zst; do
+            echo "Uploading ${pkg}"
             curl -fsSL -X POST \
               -H "Authorization: Bearer ${APTUARY_API_KEY}" \
-              -F "file=@${deb}" \
+              -F "file=@${pkg}" \
               "${BASE}/api/v1/upload?${QUERY}"
           done

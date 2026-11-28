@@ -33,6 +33,7 @@ Get the latest build from [GitHub Releases](https://github.com/jdbnet/icetray/re
 | macOS | `icetray-macos-universal.zip` (`icetray.app`, universal arm64 + amd64) |
 | Android | `icetray-android.apk` or [Google Play](https://play.google.com/store/apps/details?id=uk.co.jdbnet.icetray) |
 | Debian/Ubuntu | `icetray_*_amd64.deb`, `icetray_*_arm64.deb`, `icetray-headless_*_amd64.deb`, `icetray-headless_*_arm64.deb` |
+| Arch Linux | `icetray-*-x86_64.pkg.tar.zst`, `icetray-*-aarch64.pkg.tar.zst` |
 
 ---
 
@@ -44,6 +45,14 @@ Install from our APT repository...
 curl -fsSL https://apt.jdbnet.co.uk/install/stable.sh | sudo bash
 sudo apt install icetray
 sudo apt install icetray-headless
+```
+
+Or from the pacman repository...
+
+```bash
+curl -fsSL https://pacman.jdbnet.co.uk/install/jdbnet.sh | sudo bash
+sudo pacman -S icetray
+sudo pacman -S icetray-headless
 ```
 
 Or for other distros...

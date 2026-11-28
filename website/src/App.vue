@@ -44,6 +44,15 @@ const features = [
 const aptSnippet = `curl -fsSL ${site.aptInstallScript} | sudo bash
 sudo apt install icetray`
 
+const pacmanSnippet = `curl -fsSL ${site.pacmanInstallScript} | sudo bash
+sudo pacman -S icetray`
+
+const aptHeadlessSnippet = `curl -fsSL ${site.aptInstallScript} | sudo bash
+sudo apt install icetray-headless`
+
+const pacmanHeadlessSnippet = `curl -fsSL ${site.pacmanInstallScript} | sudo bash
+sudo pacman -S icetray-headless`
+
 const headlessSnippet = `./icetray-headless-linux-amd64 --stream https://icecast.example.com/stream.mp3`
 </script>
 
@@ -252,6 +261,10 @@ const headlessSnippet = `./icetray-headless-linux-amd64 --stream https://icecast
               <pre
                 class="mt-3 overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 p-4 text-sm text-zinc-300"
               ><code>{{ aptSnippet }}</code></pre>
+              <p class="mt-4 text-sm text-zinc-400">Arch Linux via our pacman repository:</p>
+              <pre
+                class="mt-3 overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 p-4 text-sm text-zinc-300"
+              ><code>{{ pacmanSnippet }}</code></pre>
               <div class="mt-4 flex flex-wrap gap-3">
                 <DownloadButton
                   variant="primary"
@@ -262,6 +275,14 @@ const headlessSnippet = `./icetray-headless-linux-amd64 --stream https://icecast
                   variant="primary"
                   :href="artifactUrl(artifacts.debArm64)"
                   label=".deb (ARM64)"
+                />
+                <DownloadButton
+                  :href="artifactUrl(artifacts.pkgAmd64)"
+                  label="Arch (64-bit)"
+                />
+                <DownloadButton
+                  :href="artifactUrl(artifacts.pkgArm64)"
+                  label="Arch (ARM64)"
                 />
                 <DownloadButton
                   :href="artifactUrl(artifacts.linuxAmd64)"
@@ -287,6 +308,14 @@ const headlessSnippet = `./icetray-headless-linux-amd64 --stream https://icecast
               <p class="mt-2 text-sm text-zinc-400">
                 No GUI or tray. Ideal for servers and automation.
               </p>
+              <p class="mt-2 text-sm text-zinc-400">Debian and Ubuntu via our APT repository:</p>
+              <pre
+                class="mt-3 overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 p-4 text-sm text-zinc-300"
+              ><code>{{ aptHeadlessSnippet }}</code></pre>
+              <p class="mt-4 text-sm text-zinc-400">Arch Linux via our pacman repository:</p>
+              <pre
+                class="mt-3 overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 p-4 text-sm text-zinc-300"
+              ><code>{{ pacmanHeadlessSnippet }}</code></pre>
               <div class="mt-4 flex flex-wrap gap-3">
                 <DownloadButton
                   variant="primary"
@@ -297,6 +326,14 @@ const headlessSnippet = `./icetray-headless-linux-amd64 --stream https://icecast
                   variant="primary"
                   :href="artifactUrl(artifacts.headlessArm64)"
                   label="Headless binary (ARM64)"
+                />
+                <DownloadButton
+                  :href="artifactUrl(artifacts.pkgHeadlessAmd64)"
+                  label="Arch headless (64-bit)"
+                />
+                <DownloadButton
+                  :href="artifactUrl(artifacts.pkgHeadlessArm64)"
+                  label="Arch headless (ARM64)"
                 />
               </div>
               <pre

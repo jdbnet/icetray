@@ -41,6 +41,11 @@ package_deb() {
     -f "${config}" \
     -t "${dest}"
 
+  NFPM_VERSION="${VERSION}" NFPM_ARCH="${arch}" nfpm package \
+    --packager archlinux \
+    -f "${config}" \
+    -t "${OUTDIR}/"
+
   rm -rf dist/nfpm-staging
 }
 
@@ -66,5 +71,6 @@ if [ "${packaged}" -eq 0 ]; then
   exit 1
 fi
 
-echo "==> Debian packages:"
-ls -lh "${OUTDIR}"/icetray_"${VERSION}"_*.deb "${OUTDIR}"/icetray-headless_"${VERSION}"_*.deb
+echo "==> Debian and Arch packages:"
+ls -lh "${OUTDIR}"/icetray_"${VERSION}"_*.deb "${OUTDIR}"/icetray-headless_"${VERSION}"_*.deb \
+  "${OUTDIR}"/icetray-*.pkg.tar.zst

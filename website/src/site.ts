@@ -10,6 +10,7 @@ export const site = {
   releaseBase: `https://github.com/${githubRepo}/releases/download/v${version}`,
   playStoreUrl: 'https://play.google.com/store/apps/details?id=uk.co.jdbnet.icetray',
   aptInstallScript: 'https://apt.jdbnet.co.uk/install/stable.sh',
+  pacmanInstallScript: 'https://pacman.jdbnet.co.uk/install/jdbnet.sh',
 }
 
 export function artifactUrl(filename: string): string {
@@ -27,6 +28,10 @@ export const artifacts = {
   winPortableArm64: 'icetray-windows-arm64.exe',
   debAmd64: `icetray_${version}_amd64.deb`,
   debArm64: `icetray_${version}_arm64.deb`,
+  pkgAmd64: `icetray-${version}-1-x86_64.pkg.tar.zst`,
+  pkgArm64: `icetray-${version}-1-aarch64.pkg.tar.zst`,
+  pkgHeadlessAmd64: `icetray-headless-${version}-1-x86_64.pkg.tar.zst`,
+  pkgHeadlessArm64: `icetray-headless-${version}-1-aarch64.pkg.tar.zst`,
   androidApk: 'icetray-android.apk',
   macUniversalZip: 'icetray-macos-universal.zip',
 }

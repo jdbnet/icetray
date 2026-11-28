@@ -17,6 +17,13 @@ depends:
   - libwebkit2gtk-4.1-0
   - libasound2
 
+overrides:
+  archlinux:
+    depends:
+      - gtk3
+      - webkit2gtk-4.1
+      - alsa-lib
+
 contents:
   - src: dist/nfpm-staging/icetray
     dst: /usr/local/bin/icetray

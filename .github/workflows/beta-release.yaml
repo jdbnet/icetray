@@ -77,6 +77,7 @@ jobs:
             dist/icetray-windows-arm64-setup.exe
             dist/icetray_*_amd64.deb
             dist/icetray-headless_*_amd64.deb
+            dist/icetray-*-x86_64.pkg.tar.zst
 
   build-arm64:
     needs: version
@@ -110,6 +111,7 @@ jobs:
             dist/icetray-headless-linux-arm64
             dist/icetray_*_arm64.deb
             dist/icetray-headless_*_arm64.deb
+            dist/icetray-*-aarch64.pkg.tar.zst
 
   build-android:
     needs: version
