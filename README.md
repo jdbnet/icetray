@@ -3,7 +3,7 @@
 
   # IceTray
 
-  IceTray is a multiplatform Icecast stream player available for Windows, MacOS, Linux and Android.
+  IceTray is a multiplatform Icecast stream player available for Windows, macOS, Linux and Android.
 
 </div>
 
