@@ -104,8 +104,7 @@ const headlessSnippet = `./icetray-headless-linux-amd64 --stream https://icecast
           Internet radio for Icecast
         </h1>
         <p class="mx-auto mt-4 max-w-2xl text-lg text-zinc-400">
-          IceTray is a lightweight player for Icecast streams. Desktop builds live in the system
-          tray with a Wails UI. Android uses the same layout with standard media controls.
+          IceTray is a multiplatform Icecast stream player.
         </p>
         <p class="mt-3 text-sm text-zinc-500">Release v{{ site.version }}</p>
         <div class="mt-8 flex flex-wrap items-center justify-center gap-3">

@@ -3,7 +3,7 @@
 
   # IceTray
 
-  IceTray is a lightweight internet radio player for Icecast streams. Desktop builds run in the system tray with a Wails player UI. Android uses the same player layout with standard lock-screen and notification media controls.
+  IceTray is a multiplatform Icecast stream player available for Windows, MacOS, Linux and Android.
 
 </div>
 
@@ -90,3 +90,20 @@ xattr -dr com.apple.quarantine /Applications/icetray.app
 ## GoStream
 
 To run your own Icecast radio stream, see [GoStream](https://github.com/jdbnet/gostream)
+
+## Licence
+
+IceTray, a multiplatform Icecast stream player
+Copyright (C) 2026 JDB-NET Limited
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+See the [LICENSE](LICENSE) file for the full licence text.
