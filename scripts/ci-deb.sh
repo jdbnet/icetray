@@ -49,13 +49,13 @@ for arch in "${arches[@]}"; do
   package_deb "${arch}" \
     "${OUTDIR}/icetray-linux-${arch}" \
     icetray \
-    nfpm/icetray.yaml \
+    build/linux/nfpm/icetray-ci.yaml \
     "${OUTDIR}/icetray_${VERSION}_${arch}.deb"
 
   package_deb "${arch}" \
     "${OUTDIR}/icetray-headless-linux-${arch}" \
     icetray-headless \
-    nfpm/icetray-headless.yaml \
+    build/linux/nfpm/icetray-headless.yaml \
     "${OUTDIR}/icetray-headless_${VERSION}_${arch}.deb"
 
   packaged=$((packaged + 2))

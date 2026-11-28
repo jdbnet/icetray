@@ -14,12 +14,11 @@ logs/
 # Wails v3 generated / machine-local
 build/linux/appimage/build
 build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
-build/ios/xcode/overlay.json
-build/ios/xcode/gen/
 build/android/overlay.json
 build/android/gen/
 build/android/app/build/
 build/android/build/
 build/android/.gradle/
+build/android/.kotlin/
 build/android/app/src/main/jniLibs/
 build/android/local.properties

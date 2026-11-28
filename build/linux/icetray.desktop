@@ -1,10 +1,10 @@
 [Desktop Entry]
+Version=1.0
 Type=Application
-Name=icetray
+Name=IceTray
+Comment=Internet Radio Player
 Exec=icetray
 Icon=icetray
-Categories=AudioVideo;Audio;Player;
 Terminal=false
-Keywords=wails
-Version=1.0
+Categories=AudioVideo;Audio;Player;
 StartupNotify=false

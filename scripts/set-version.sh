@@ -80,8 +80,6 @@ plist_re = re.compile(
 for plist in (
     Path("build/darwin/Info.plist"),
     Path("build/darwin/Info.dev.plist"),
-    Path("build/ios/Info.plist"),
-    Path("build/ios/Info.dev.plist"),
 ):
     if plist.is_file():
         plist.write_text(plist_re.sub(rf'\g<1>{version}', plist.read_text()))

@@ -22,7 +22,7 @@ if ! command -v wails3 >/dev/null 2>&1; then
   exit 1
 fi
 
-mkdir -p build/windows build/darwin build/ios \
+mkdir -p build/windows build/darwin \
   "$ANDROID_RES/drawable" \
   "$ANDROID_RES/mipmap-mdpi" \
   "$ANDROID_RES/mipmap-hdpi" \
@@ -47,10 +47,6 @@ magick -size 540x380 xc:'#0b0c10' \
   -fill '#1a1f2e' -draw 'circle 270,-40 270,220' \
   -fill '#34d399' -stroke none -draw 'polygon 248,168 248,212 312,190' \
   -strip PNG8:build/darwin/dmg-background.png
-
-# App Store icons must be opaque.
-magick "$SRC" -background "$BG" -alpha remove -alpha off -filter Lanczos \
-  -resize 1024x1024 build/ios/icon.png
 
 resize_square() {
   local size="$1"

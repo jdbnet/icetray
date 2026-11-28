@@ -22,7 +22,7 @@ contents:
     dst: /usr/local/bin/icetray
     file_info:
       mode: 0755
-  - src: packaging/linux/icetray.desktop
+  - src: build/linux/icetray.desktop
     dst: /usr/share/applications/icetray.desktop
   - src: assets/icon.png
     dst: /usr/share/icons/hicolor/256x256/apps/icetray.png
