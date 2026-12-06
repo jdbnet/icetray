@@ -3,6 +3,7 @@
 package startup
 
 /*
+#cgo CFLAGS: -x objective-c
 #cgo LDFLAGS: -framework Foundation -framework ServiceManagement
 #import <Foundation/Foundation.h>
 #import <ServiceManagement/ServiceManagement.h>

@@ -3,6 +3,7 @@
 package mediasession
 
 /*
+#cgo CFLAGS: -x objective-c
 #cgo LDFLAGS: -framework Foundation -framework AppKit -framework MediaPlayer
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
