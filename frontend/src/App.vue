@@ -3,6 +3,7 @@ import {
   Check,
   Download,
   ImagePlus,
+  Info,
   LoaderCircle,
   Music2,
   Pause,
@@ -74,6 +75,8 @@ const nowPlaying = ref<NowPlaying>({ station: '', title: '' })
 
 const showModal = ref(false)
 const showSettings = ref(false)
+const showAbout = ref(false)
+const copyrightYear = new Date().getFullYear()
 const editMode = ref(false)
 const editing = ref<StreamView | null>(null)
 const pendingDelete = ref<StreamView | null>(null)
@@ -639,6 +642,13 @@ onUnmounted(() => {
           </div>
         </div>
         <div class="setting-row">
+          <p class="setting-title">About</p>
+          <button type="button" class="text-btn gap-2" @click="showAbout = true">
+            <Info :size="iconSizeSm" />
+            About
+          </button>
+        </div>
+        <div class="setting-row">
           <p class="setting-title">Version</p>
           <p class="font-mono text-sm text-zinc-400">
             {{ settings.version }}
@@ -804,6 +814,54 @@ onUnmounted(() => {
         </div>
       </div>
     </footer>
+
+    <div v-if="showAbout" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" @click.self="showAbout = false">
+      <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-zinc-900 p-6 shadow-2xl">
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <img src="/icon.png" alt="" class="h-16 w-16 rounded-2xl" />
+            <div>
+              <h3 class="text-lg font-semibold">About IceTray</h3>
+              <p v-if="settings.version" class="font-mono text-sm text-zinc-400">{{ settings.version }}</p>
+            </div>
+          </div>
+          <button class="icon-btn" title="Close" aria-label="Close" @click="showAbout = false">
+            <X :size="iconSize" />
+          </button>
+        </div>
+        <div class="mt-5 space-y-4 text-sm leading-relaxed text-zinc-300">
+          <p>
+            IceTray is a simple, dedicated player for internet radio. Add any stream you like, whether it's your own
+            Icecast server or a station you love, and it stays exactly where you put it.
+          </p>
+          <p>
+            I built IceTray because I couldn't find an app that did this well. Most radio apps are built around their
+            own catalogue, so adding a custom stream is a chore, it can disappear without warning, and you get pushed
+            adverts for stations you never asked for. I wanted something that just plays the streams I choose, with no
+            ads and no clutter.
+          </p>
+          <p>
+            IceTray is for anyone who listens to internet radio, and especially for people who run their own Icecast
+            servers. It's free and open source, and it works the same way on Windows, macOS, Linux and Android.
+          </p>
+          <p>
+            <span class="font-medium text-zinc-100">Website:</span>
+            <button
+              type="button"
+              class="ml-1 text-emerald-300 underline-offset-2 hover:underline"
+              @click="Browser.OpenURL('https://icetray.jdbnet.co.uk/')"
+            >
+              icetray.jdbnet.co.uk
+            </button>
+          </p>
+          <p>
+            <span class="font-medium text-zinc-100">Licence:</span>
+            GNU General Public License v3.0<br />
+            Copyright © {{ copyrightYear }} JDB-NET Limited
+          </p>
+        </div>
+      </div>
+    </div>
 
     <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
       <div class="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-900 p-6 shadow-2xl">
