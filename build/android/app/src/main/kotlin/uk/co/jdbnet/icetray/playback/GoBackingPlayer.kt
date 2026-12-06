@@ -116,13 +116,19 @@ class GoBackingPlayer(looper: Looper) : SimpleBasePlayer(looper) {
         return Futures.immediateVoidFuture()
     }
 
-    override fun handleSeekToNext(): ListenableFuture<*> {
-        NativeBridge.nativeNext()
-        return Futures.immediateVoidFuture()
-    }
-
-    override fun handleSeekToPrevious(): ListenableFuture<*> {
-        NativeBridge.nativePrevious()
+    override fun handleSeek(
+        mediaItemIndex: Int,
+        positionMs: Long,
+        seekCommand: Int,
+    ): ListenableFuture<*> {
+        when (seekCommand) {
+            Player.COMMAND_SEEK_TO_NEXT,
+            Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+            -> NativeBridge.nativeNext()
+            Player.COMMAND_SEEK_TO_PREVIOUS,
+            Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+            -> NativeBridge.nativePrevious()
+        }
         return Futures.immediateVoidFuture()
     }
 }
