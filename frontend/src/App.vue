@@ -9,6 +9,7 @@ import {
   Pencil,
   Play,
   Plus,
+  Radio,
   Settings,
   SkipBack,
   SkipForward,
@@ -42,8 +43,10 @@ import {
   SetLaunchOnLogin,
   SetVolume,
   Stop,
+  TestStream,
   UpdateStream,
 } from '../bindings/github.com/jdbnet/icetray/app'
+import type { StreamTestView } from '../bindings/github.com/jdbnet/icetray/models'
 import type { NowPlaying, PlaybackState, SettingsView, StreamView, WailsEvent } from './types'
 import { Browser, Events } from '@wailsio/runtime'
 
@@ -98,6 +101,8 @@ function setBackupMessage(message: string) {
 const formName = ref('')
 const formURL = ref('')
 const formError = ref('')
+const formTesting = ref(false)
+const formTest = ref<StreamTestView | null>(null)
 const loading = ref(true)
 const dragFromId = ref<string | null>(null)
 const gridHost = ref<HTMLElement | null>(null)
@@ -242,6 +247,7 @@ function openAdd() {
   formName.value = ''
   formURL.value = ''
   formError.value = ''
+  formTest.value = null
   showModal.value = true
 }
 
@@ -250,7 +256,21 @@ function openEdit(stream: StreamView) {
   formName.value = stream.name
   formURL.value = stream.url
   formError.value = ''
+  formTest.value = null
   showModal.value = true
+}
+
+async function testStream() {
+  formError.value = ''
+  formTest.value = null
+  formTesting.value = true
+  try {
+    formTest.value = await TestStream(formURL.value)
+  } catch (e: any) {
+    formTest.value = { ok: false, error: e?.message || 'Could not test stream' }
+  } finally {
+    formTesting.value = false
+  }
 }
 
 async function saveStream() {
@@ -809,10 +829,29 @@ onUnmounted(() => {
             spellcheck="false"
             placeholder="https://example.com/stream.mp3"
             class="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 outline-none focus:border-emerald-400"
+            @input="formTest = null"
           />
+          <div v-if="formTest?.ok" class="space-y-1 text-sm text-emerald-300">
+            <p>Stream connected.</p>
+            <p v-if="formTest.name">{{ formTest.name }}</p>
+            <p v-if="formTest.contentType" class="text-zinc-400">{{ formTest.contentType }}</p>
+            <p v-if="formTest.bitrate" class="text-zinc-400">{{ formTest.bitrate }}</p>
+            <p v-if="formTest.genre" class="text-zinc-400">{{ formTest.genre }}</p>
+          </div>
+          <p v-else-if="formTest && !formTest.ok" class="text-sm text-red-400">{{ formTest.error }}</p>
           <p v-if="formError" class="text-sm text-red-400">{{ formError }}</p>
         </div>
         <div class="mt-6 flex justify-end gap-2">
+          <button
+            class="icon-btn"
+            title="Test stream"
+            aria-label="Test stream"
+            :disabled="formTesting"
+            @click="testStream"
+          >
+            <LoaderCircle v-if="formTesting" :size="iconSize" class="animate-spin" />
+            <Radio v-else :size="iconSize" />
+          </button>
           <button class="icon-btn" title="Cancel" aria-label="Cancel" @click="showModal = false">
             <X :size="iconSize" />
           </button>
@@ -1021,6 +1060,11 @@ onUnmounted(() => {
 .text-btn:hover {
   background: rgb(255 255 255 / 0.12);
   color: rgb(255 255 255);
+}
+
+.text-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .text-btn-danger {

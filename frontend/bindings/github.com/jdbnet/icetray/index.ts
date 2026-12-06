@@ -10,5 +10,6 @@ export type {
     ImportStreamsResult,
     PlaybackState,
     SettingsView,
+    StreamTestView,
     StreamView
 } from "./models.js";

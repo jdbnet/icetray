@@ -33,6 +33,18 @@ export interface SettingsView {
 }
 
 /**
+ * StreamTestView is the result of testing a stream URL from the add/edit dialog.
+ */
+export interface StreamTestView {
+    "ok": boolean;
+    "name"?: string;
+    "contentType"?: string;
+    "bitrate"?: string;
+    "genre"?: string;
+    "error"?: string;
+}
+
+/**
  * StreamView is a stream exposed to the frontend.
  */
 export interface StreamView {

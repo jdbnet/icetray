@@ -264,6 +264,13 @@ export function Stop(): $CancellablePromise<void> {
 }
 
 /**
+ * TestStream checks a stream URL and returns connection details or an error message.
+ */
+export function TestStream(rawURL: string): $CancellablePromise<$models.StreamTestView> {
+    return $Call.ByID(2872465213, rawURL);
+}
+
+/**
  * TrayPause handles pause from the system tray.
  */
 export function TrayPause(): $CancellablePromise<void> {

@@ -265,6 +265,31 @@ func (a *App) AddStream(name, url string) (StreamView, error) {
 	return StreamView{ID: s.ID, Name: s.Name, URL: s.URL}, nil
 }
 
+// StreamTestView is the result of testing a stream URL from the add/edit dialog.
+type StreamTestView struct {
+	OK          bool   `json:"ok"`
+	Name        string `json:"name,omitempty"`
+	ContentType string `json:"contentType,omitempty"`
+	Bitrate     string `json:"bitrate,omitempty"`
+	Genre       string `json:"genre,omitempty"`
+	Error       string `json:"error,omitempty"`
+}
+
+// TestStream checks a stream URL and returns connection details or an error message.
+func (a *App) TestStream(rawURL string) StreamTestView {
+	info, err := stream.Probe(context.Background(), rawURL)
+	if err != nil {
+		return StreamTestView{Error: err.Error()}
+	}
+	return StreamTestView{
+		OK:          true,
+		Name:        info.Name,
+		ContentType: info.ContentType,
+		Bitrate:     info.Bitrate,
+		Genre:       info.Genre,
+	}
+}
+
 // UpdateStream updates stream name and URL.
 func (a *App) UpdateStream(id, name, url string) error {
 	name = strings.TrimSpace(name)
