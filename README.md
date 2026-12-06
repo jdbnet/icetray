@@ -20,6 +20,8 @@
 - **Autoplay**: Optional playback when the app launches
 - **Headless mode**: Terminal-only binary for servers (`--stream` flag)
 
+![IceTray Screenshot](docs/screenshot.png)
+
 ## Downloads
 
 Get the latest build from [GitHub Releases](https://github.com/jdbnet/icetray/releases/latest).

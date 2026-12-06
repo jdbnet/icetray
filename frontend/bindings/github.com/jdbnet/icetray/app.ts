@@ -26,6 +26,13 @@ export function AddStream(name: string, url: string): $CancellablePromise<$model
 }
 
 /**
+ * CurrentStreamID returns the station selected for playback, including while paused.
+ */
+export function CurrentStreamID(): $CancellablePromise<string> {
+    return $Call.ByID(2780655031);
+}
+
+/**
  * ExportStreams writes streams, artwork, and portable settings to a zip file.
  */
 export function ExportStreams(): $CancellablePromise<void> {
@@ -75,6 +82,55 @@ export function ImportStreams(replace: boolean): $CancellablePromise<$models.Imp
 }
 
 /**
+ * MediaNext skips to the next station.
+ */
+export function MediaNext(): $CancellablePromise<void> {
+    return $Call.ByID(3125550354);
+}
+
+/**
+ * MediaPause pauses playback for OS media controls.
+ */
+export function MediaPause(): $CancellablePromise<void> {
+    return $Call.ByID(1019685459);
+}
+
+/**
+ * MediaPlay starts or resumes playback for OS media controls.
+ */
+export function MediaPlay(): $CancellablePromise<void> {
+    return $Call.ByID(657997105);
+}
+
+/**
+ * MediaPlayPause toggles playback for OS media controls.
+ */
+export function MediaPlayPause(): $CancellablePromise<void> {
+    return $Call.ByID(208621985);
+}
+
+/**
+ * MediaPrevious skips to the previous station.
+ */
+export function MediaPrevious(): $CancellablePromise<void> {
+    return $Call.ByID(4183231550);
+}
+
+/**
+ * MediaStop stops playback for OS media controls.
+ */
+export function MediaStop(): $CancellablePromise<void> {
+    return $Call.ByID(1154299219);
+}
+
+/**
+ * NextStream plays the next station in library order, wrapping at the end.
+ */
+export function NextStream(): $CancellablePromise<void> {
+    return $Call.ByID(308399792);
+}
+
+/**
  * Pause pauses playback.
  */
 export function Pause(): $CancellablePromise<void> {
@@ -100,6 +156,20 @@ export function PlayLastStream(): $CancellablePromise<void> {
  */
 export function PlayStream(id: string): $CancellablePromise<void> {
     return $Call.ByID(3144545219, id);
+}
+
+/**
+ * PlayStreamID starts a station from the system tray.
+ */
+export function PlayStreamID(id: string): $CancellablePromise<void> {
+    return $Call.ByID(3845981710, id);
+}
+
+/**
+ * PreviousStream plays the previous station in library order, wrapping at the start.
+ */
+export function PreviousStream(): $CancellablePromise<void> {
+    return $Call.ByID(1964211600);
 }
 
 /**
@@ -156,6 +226,13 @@ export function SetLaunchMinimized(enabled: boolean): $CancellablePromise<void> 
  */
 export function SetLaunchOnLogin(enabled: boolean): $CancellablePromise<void> {
     return $Call.ByID(1469259994, enabled);
+}
+
+/**
+ * SetShellRefresh registers a callback for tray menu rebuilds.
+ */
+export function SetShellRefresh(fn: any): $CancellablePromise<void> {
+    return $Call.ByID(2316279314, fn);
 }
 
 /**

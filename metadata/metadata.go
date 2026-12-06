@@ -15,10 +15,11 @@ import (
 
 // NowPlaying holds track metadata from an Icecast server when available.
 type NowPlaying struct {
-	Station   string `json:"station"`
-	Title     string `json:"title"`
-	Genre     string `json:"genre,omitempty"`
-	Listeners int    `json:"listeners,omitempty"`
+	Station    string `json:"station"`
+	Title      string `json:"title"`
+	Genre      string `json:"genre,omitempty"`
+	Listeners  int    `json:"listeners,omitempty"`
+	Generation uint64 `json:"generation,omitempty"`
 }
 
 type sourceEntry struct {
@@ -193,7 +194,7 @@ func parseStreamTitle(meta string) string {
 			continue
 		}
 		if strings.EqualFold(strings.TrimSpace(key), "StreamTitle") {
-			return strings.Trim(val, " '\"") 
+			return strings.Trim(val, " '\"")
 		}
 	}
 	return ""
@@ -491,7 +492,7 @@ func (p *Poller) Run(ctx context.Context, streamURL string) {
 
 func (p *Poller) poll(ctx context.Context, streamURL string) {
 	np, err := Fetch(ctx, streamURL)
-	if err != nil {
+	if err != nil || ctx.Err() != nil {
 		return
 	}
 	if p.onUpdate != nil {

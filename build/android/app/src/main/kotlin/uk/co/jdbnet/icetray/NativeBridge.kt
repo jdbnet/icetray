@@ -23,6 +23,15 @@ object NativeBridge {
     external fun nativeStop()
 
     @JvmStatic
+    external fun nativeStopIfBound()
+
+    @JvmStatic
+    external fun nativeNext()
+
+    @JvmStatic
+    external fun nativePrevious()
+
+    @JvmStatic
     external fun nativePlayLast()
 
     @JvmStatic

@@ -110,6 +110,14 @@ class PlaybackService : MediaSessionService() {
         return mediaSession
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        exo?.releaseAll()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        uk.co.jdbnet.icetray.NativeBridge.nativeStopIfBound()
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         instance = null
         unregisterNoisy()

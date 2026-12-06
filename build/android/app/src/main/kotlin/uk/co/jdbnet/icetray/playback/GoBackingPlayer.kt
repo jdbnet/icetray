@@ -73,6 +73,8 @@ class GoBackingPlayer(looper: Looper) : SimpleBasePlayer(looper) {
             .addAll(
                 Player.COMMAND_PLAY_PAUSE,
                 Player.COMMAND_STOP,
+                Player.COMMAND_SEEK_TO_NEXT,
+                Player.COMMAND_SEEK_TO_PREVIOUS,
                 Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
                 Player.COMMAND_GET_METADATA,
                 Player.COMMAND_GET_TIMELINE,
@@ -111,6 +113,16 @@ class GoBackingPlayer(looper: Looper) : SimpleBasePlayer(looper) {
 
     override fun handleStop(): ListenableFuture<*> {
         NativeBridge.nativeStop()
+        return Futures.immediateVoidFuture()
+    }
+
+    override fun handleSeekToNext(): ListenableFuture<*> {
+        NativeBridge.nativeNext()
+        return Futures.immediateVoidFuture()
+    }
+
+    override fun handleSeekToPrevious(): ListenableFuture<*> {
+        NativeBridge.nativePrevious()
         return Futures.immediateVoidFuture()
     }
 }

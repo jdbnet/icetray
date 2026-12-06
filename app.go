@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -19,6 +20,7 @@ import (
 	"github.com/jdbnet/icetray/exportbundle"
 	"github.com/jdbnet/icetray/images"
 	"github.com/jdbnet/icetray/logger"
+	"github.com/jdbnet/icetray/mediasession"
 	"github.com/jdbnet/icetray/metadata"
 	"github.com/jdbnet/icetray/player"
 	"github.com/jdbnet/icetray/startup"
@@ -64,10 +66,15 @@ type App struct {
 	supervisor *stream.Supervisor
 	startupMgr startup.StartupManager
 
-	playbackMu sync.Mutex
-	metaCancel context.CancelFunc
-	nowPlaying metadata.NowPlaying
-	currentID  string
+	playbackMu   sync.Mutex
+	metaMu       sync.Mutex
+	metaGen      uint64
+	shellMu      sync.Mutex
+	shellRefresh func()
+	publishedID  atomic.Value
+	metaCancel   context.CancelFunc
+	nowPlaying   metadata.NowPlaying
+	currentID    string
 	// androidPlayback is the local play/pause/loading state when Android uses ExoPlayer
 	// instead of the beep/oto engine.
 	androidPlayback androidLocalPlayback
@@ -99,12 +106,41 @@ func (a *App) applyCrossfadeFromConfig() {
 
 func (a *App) setWindow(window application.Window) {
 	a.window = window
+	if window != nil {
+		mediasession.SetWindowHandle(uintptr(window.NativeWindow()))
+	}
+}
+
+func (a *App) publishMediaSession() {
+	if a.window != nil {
+		mediasession.SetWindowHandle(uintptr(a.window.NativeWindow()))
+	}
+	state := a.GetPlaybackState()
+	status := mediasession.StatusStopped
+	if state.Playing || state.Loading {
+		status = mediasession.StatusPlaying
+	} else if state.Paused {
+		status = mediasession.StatusPaused
+	}
+	artist := a.sessionStationName()
+	title := a.GetNowPlaying().Title
+	if title == "" {
+		title = artist
+	}
+	mediasession.Update(mediasession.Snapshot{
+		Title:   title,
+		Artist:  artist,
+		ArtPath: a.sessionArtworkPath(),
+		Status:  status,
+		CanSkip: len(a.cfg.GetStreams()) > 0,
+	})
 }
 
 // ServiceStartup initialises Wails runtime access and optional autoplay.
 func (a *App) ServiceStartup(_ context.Context, _ application.ServiceOptions) error {
 	a.wails = application.Get()
 	bindAndroidApp(a)
+	mediasession.Open(a)
 
 	if a.cfg.GetAutoplay() {
 		go func() {
@@ -135,20 +171,25 @@ func (a *App) ServiceShutdown() error {
 }
 
 func (a *App) emitPlaybackState() {
+	a.publishedID.Store(a.currentID)
 	if a.wails == nil {
 		return
 	}
 	state := a.GetPlaybackState()
 	a.wails.Event.Emit("playback:state", state)
 	pushAndroidSession(a, state, a.nowPlaying)
+	a.refreshShell()
+	a.publishMediaSession()
 }
 
 func (a *App) emitNowPlaying() {
+	np := a.GetNowPlaying()
 	if a.wails == nil {
 		return
 	}
-	a.wails.Event.Emit("nowplaying:update", a.nowPlaying)
-	pushAndroidSession(a, a.GetPlaybackState(), a.nowPlaying)
+	a.wails.Event.Emit("nowplaying:update", np)
+	pushAndroidSession(a, a.GetPlaybackState(), np)
+	a.publishMediaSession()
 }
 
 func (a *App) emitStreamsChanged() {
@@ -156,6 +197,35 @@ func (a *App) emitStreamsChanged() {
 		return
 	}
 	a.wails.Event.Emit("streams:changed", nil)
+	a.refreshShell()
+	a.publishMediaSession()
+}
+
+// SetShellRefresh registers a callback for tray menu rebuilds.
+func (a *App) SetShellRefresh(fn func()) {
+	a.shellMu.Lock()
+	a.shellRefresh = fn
+	a.shellMu.Unlock()
+}
+
+func (a *App) refreshShell() {
+	a.shellMu.Lock()
+	fn := a.shellRefresh
+	a.shellMu.Unlock()
+	if fn != nil {
+		fn()
+	}
+}
+
+// CurrentStreamID returns the station selected for playback, including while paused.
+func (a *App) CurrentStreamID() string {
+	id, _ := a.publishedID.Load().(string)
+	return id
+}
+
+// PlayStreamID starts a station from the system tray.
+func (a *App) PlayStreamID(id string) {
+	_ = a.PlayStream(id)
 }
 
 // GetStreams returns all saved streams with optional embedded image data.
@@ -366,7 +436,7 @@ func (a *App) ImportStreams(replace bool) (ImportStreamsResult, error) {
 	a.playbackMu.Lock()
 	a.stopPlaybackLocked()
 	a.currentID = ""
-	a.nowPlaying = metadata.NowPlaying{}
+	a.setNowPlaying(metadata.NowPlaying{})
 	a.playbackMu.Unlock()
 
 	count, err := a.cfg.ApplyBundle(bundle, replace)
@@ -473,6 +543,58 @@ func (a *App) Resume() error {
 	return nil
 }
 
+// NextStream plays the next station in library order, wrapping at the end.
+func (a *App) NextStream() error {
+	a.playbackMu.Lock()
+	defer a.playbackMu.Unlock()
+	return a.stepStreamLocked(1)
+}
+
+// PreviousStream plays the previous station in library order, wrapping at the start.
+func (a *App) PreviousStream() error {
+	a.playbackMu.Lock()
+	defer a.playbackMu.Unlock()
+	return a.stepStreamLocked(-1)
+}
+
+func (a *App) stepStreamLocked(delta int) error {
+	streams := a.cfg.GetStreams()
+	ids := make([]string, len(streams))
+	for i, s := range streams {
+		ids[i] = s.ID
+	}
+	id := adjacentStreamID(ids, a.currentID, delta)
+	if id == "" {
+		return nil
+	}
+	return a.playStreamLocked(id)
+}
+
+// MediaPlay starts or resumes playback for OS media controls.
+func (a *App) MediaPlay() { a.TrayPlay() }
+
+// MediaPause pauses playback for OS media controls.
+func (a *App) MediaPause() { a.TrayPause() }
+
+// MediaPlayPause toggles playback for OS media controls.
+func (a *App) MediaPlayPause() {
+	state := a.GetPlaybackState()
+	if state.Playing || state.Loading {
+		a.TrayPause()
+		return
+	}
+	a.TrayPlay()
+}
+
+// MediaStop stops playback for OS media controls.
+func (a *App) MediaStop() { a.TrayStop() }
+
+// MediaNext skips to the next station.
+func (a *App) MediaNext() { _ = a.NextStream() }
+
+// MediaPrevious skips to the previous station.
+func (a *App) MediaPrevious() { _ = a.PreviousStream() }
+
 // Stop stops playback.
 func (a *App) Stop() error {
 	a.playbackMu.Lock()
@@ -481,7 +603,7 @@ func (a *App) Stop() error {
 	a.stopPlaybackLocked()
 	a.androidPlayback = androidLocalPlayback{}
 	a.currentID = ""
-	a.nowPlaying = metadata.NowPlaying{}
+	a.setNowPlaying(metadata.NowPlaying{})
 	a.emitNowPlaying()
 	a.emitPlaybackState()
 	return nil
@@ -612,7 +734,17 @@ func (a *App) SetCrossfadeSeconds(seconds int) error {
 
 // GetNowPlaying returns the latest metadata snapshot.
 func (a *App) GetNowPlaying() metadata.NowPlaying {
-	return a.nowPlaying
+	a.metaMu.Lock()
+	defer a.metaMu.Unlock()
+	np := a.nowPlaying
+	np.Generation = a.metaGen
+	return np
+}
+
+func (a *App) setNowPlaying(np metadata.NowPlaying) {
+	a.metaMu.Lock()
+	a.nowPlaying = np
+	a.metaMu.Unlock()
 }
 
 // ShowPlayer shows and focuses the main window.
@@ -635,12 +767,25 @@ func (a *App) QuitApp() {
 
 func (a *App) startMetadataPoller(streamURL string) {
 	a.stopMetadataPoller()
+	a.metaMu.Lock()
+	a.metaGen++
+	gen := a.metaGen
+	a.nowPlaying = metadata.NowPlaying{}
+	a.metaMu.Unlock()
+	a.emitNowPlaying()
+
 	ctx, cancel := context.WithCancel(context.Background())
 	a.metaCancel = cancel
 
 	go func() {
 		p := metadata.NewPoller(10*time.Second, func(np metadata.NowPlaying) {
+			a.metaMu.Lock()
+			if gen != a.metaGen {
+				a.metaMu.Unlock()
+				return
+			}
 			a.nowPlaying = np
+			a.metaMu.Unlock()
 			a.emitNowPlaying()
 		})
 		p.Run(ctx, streamURL)
@@ -652,6 +797,9 @@ func (a *App) stopMetadataPoller() {
 		a.metaCancel()
 		a.metaCancel = nil
 	}
+	a.metaMu.Lock()
+	a.metaGen++
+	a.metaMu.Unlock()
 }
 
 type invalidInputError string
@@ -727,8 +875,10 @@ func (a *App) TrayStop() {
 // Shutdown cleans up on application exit.
 func (a *App) Shutdown() {
 	a.playbackMu.Lock()
-	defer a.playbackMu.Unlock()
 	a.stopPlaybackLocked()
+	a.playbackMu.Unlock()
+	mediasession.Close()
+	clearAndroidSession()
 	logger.Log("Application shutdown")
 }
 

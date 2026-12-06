@@ -9,4 +9,5 @@ export interface NowPlaying {
     "title": string;
     "genre"?: string;
     "listeners"?: number;
+    "generation"?: number;
 }

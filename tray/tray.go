@@ -21,6 +21,9 @@ type PlayerController interface {
 	TrayPause()
 	TrayStop()
 	QuitApp()
+	PlayStreamID(id string)
+	CurrentStreamID() string
+	SetShellRefresh(fn func())
 }
 
 // TrayManager manages the system tray UI and events.
@@ -71,7 +74,7 @@ func (tm *TrayManager) Start() {
 	})
 
 	tm.rebuildMenu()
-	tm.player.AddStateChangeListener(func() {
+	tm.app.SetShellRefresh(func() {
 		tm.rebuildMenu()
 	})
 }
@@ -102,6 +105,25 @@ func (tm *TrayManager) rebuildMenu() {
 	tm.playItem.SetHidden(playing)
 	tm.pauseItem.SetHidden(!playing)
 	tm.stopItem.SetHidden(!playing && !running)
+
+	menu.AddSeparator()
+	stations := menu.AddSubmenu("Stations")
+	streams := tm.cfg.GetStreams()
+	if len(streams) == 0 {
+		stations.Add("No stations").SetEnabled(false)
+	} else {
+		current := tm.app.CurrentStreamID()
+		for _, stream := range streams {
+			id := stream.ID
+			label := stream.Name
+			if label == "" {
+				label = stream.URL
+			}
+			stations.AddRadio(label, id != "" && id == current).OnClick(func(_ *application.Context) {
+				tm.app.PlayStreamID(id)
+			})
+		}
+	}
 
 	menu.AddSeparator()
 	settings := menu.AddSubmenu("Settings")

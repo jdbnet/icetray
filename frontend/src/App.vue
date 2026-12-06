@@ -10,6 +10,8 @@ import {
   Play,
   Plus,
   Settings,
+  SkipBack,
+  SkipForward,
   Square,
   Trash2,
   Upload,
@@ -26,8 +28,10 @@ import {
   GetPlaybackState,
   GetSettings,
   GetStreams,
+  NextStream,
   Pause as PausePlayback,
   PickStreamImage,
+  PreviousStream,
   PlayStream,
   RemoveStream,
   ReorderStreams,
@@ -164,6 +168,14 @@ const displaySubtitle = computed(() => {
 })
 
 let unsubs: Array<() => void> = []
+let nowPlayingGeneration = 0
+
+function applyNowPlaying(next: NowPlaying) {
+  const generation = next.generation ?? 0
+  if (generation < nowPlayingGeneration) return
+  if (generation > nowPlayingGeneration) nowPlayingGeneration = generation
+  nowPlaying.value = next
+}
 
 async function refreshStreams() {
   streams.value = (await GetStreams()) ?? []
@@ -216,7 +228,7 @@ async function refreshSettings() {
 }
 
 async function refreshNowPlaying() {
-  nowPlaying.value = await GetNowPlaying()
+  applyNowPlaying(await GetNowPlaying())
 }
 
 async function loadAll() {
@@ -360,6 +372,20 @@ async function togglePlay() {
   await refreshPlayback()
 }
 
+async function previousStream() {
+  if (streams.value.length === 0) return
+  await PreviousStream()
+  await refreshPlayback()
+  await refreshNowPlaying()
+}
+
+async function nextStream() {
+  if (streams.value.length === 0) return
+  await NextStream()
+  await refreshPlayback()
+  await refreshNowPlaying()
+}
+
 async function stopPlayback() {
   await Stop()
   nowPlaying.value = { station: '', title: '' }
@@ -460,7 +486,7 @@ onMounted(async () => {
       playback.value = event.data
     }),
     Events.On('nowplaying:update', (event: WailsEvent<NowPlaying>) => {
-      nowPlaying.value = event.data
+      applyNowPlaying(event.data)
     }),
     Events.On('streams:changed', () => {
       refreshStreams()
@@ -713,6 +739,15 @@ onUnmounted(() => {
         <div class="flex items-center gap-2">
           <button
             class="icon-btn icon-btn-lg"
+            title="Previous station"
+            aria-label="Previous station"
+            :disabled="streams.length === 0"
+            @click="previousStream"
+          >
+            <SkipBack :size="iconSize" fill="currentColor" />
+          </button>
+          <button
+            class="icon-btn icon-btn-lg"
             :title="playback.playing ? 'Pause' : playback.loading ? 'Cancel' : 'Play'"
             :aria-label="playback.playing ? 'Pause' : playback.loading ? 'Cancel' : 'Play'"
             @click="togglePlay"
@@ -720,6 +755,15 @@ onUnmounted(() => {
             <Pause v-if="playback.playing" :size="iconSizeLg" fill="currentColor" />
             <LoaderCircle v-else-if="playback.loading" :size="iconSizeLg" class="animate-spin" />
             <Play v-else :size="iconSizeLg" fill="currentColor" />
+          </button>
+          <button
+            class="icon-btn icon-btn-lg"
+            title="Next station"
+            aria-label="Next station"
+            :disabled="streams.length === 0"
+            @click="nextStream"
+          >
+            <SkipForward :size="iconSize" fill="currentColor" />
           </button>
           <button class="icon-btn icon-btn-lg" title="Stop" aria-label="Stop" @click="stopPlayback">
             <Square :size="iconSize" fill="currentColor" />
@@ -843,6 +887,14 @@ onUnmounted(() => {
 .icon-btn:hover {
   background: rgb(255 255 255 / 0.12);
   color: rgb(255 255 255);
+}
+
+.icon-btn:disabled,
+.icon-btn:disabled:hover {
+  opacity: 0.35;
+  background: rgb(255 255 255 / 0.05);
+  color: rgb(212 212 216);
+  cursor: default;
 }
 
 .icon-btn-active {

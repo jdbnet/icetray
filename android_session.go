@@ -191,17 +191,34 @@ func withAndroidApp(fn func(*App)) {
 	fn(a)
 }
 
+func clearAndroidSession() {
+	androidMu.Lock()
+	androidApp = nil
+	androidPending = nil
+	androidMu.Unlock()
+}
+
+func stopAndroidIfBound() {
+	androidMu.Lock()
+	a := androidApp
+	androidMu.Unlock()
+	if a != nil {
+		_ = a.Stop()
+	}
+}
+
 func pushAndroidSession(a *App, state PlaybackState, _ any) {
 	if a == nil {
 		return
 	}
 	title := a.sessionStationName()
 	artist := a.sessionStationName()
-	if a.nowPlaying.Title != "" {
-		title = a.nowPlaying.Title
+	np := a.GetNowPlaying()
+	if np.Title != "" {
+		title = np.Title
 	}
-	if a.nowPlaying.Station != "" {
-		artist = a.nowPlaying.Station
+	if np.Station != "" {
+		artist = np.Station
 	}
 	playing := state.Playing
 	streamURL := ""
@@ -265,7 +282,25 @@ func Java_uk_co_jdbnet_icetray_NativeBridge_nativeResume(env *C.JNIEnv, clazz C.
 //export Java_uk_co_jdbnet_icetray_NativeBridge_nativeStop
 func Java_uk_co_jdbnet_icetray_NativeBridge_nativeStop(env *C.JNIEnv, clazz C.jclass) {
 	rememberJNI(env, clazz)
-	withAndroidApp(func(a *App) { _ = a.Stop() })
+	stopAndroidIfBound()
+}
+
+//export Java_uk_co_jdbnet_icetray_NativeBridge_nativeStopIfBound
+func Java_uk_co_jdbnet_icetray_NativeBridge_nativeStopIfBound(env *C.JNIEnv, clazz C.jclass) {
+	rememberJNI(env, clazz)
+	stopAndroidIfBound()
+}
+
+//export Java_uk_co_jdbnet_icetray_NativeBridge_nativeNext
+func Java_uk_co_jdbnet_icetray_NativeBridge_nativeNext(env *C.JNIEnv, clazz C.jclass) {
+	rememberJNI(env, clazz)
+	withAndroidApp(func(a *App) { _ = a.NextStream() })
+}
+
+//export Java_uk_co_jdbnet_icetray_NativeBridge_nativePrevious
+func Java_uk_co_jdbnet_icetray_NativeBridge_nativePrevious(env *C.JNIEnv, clazz C.jclass) {
+	rememberJNI(env, clazz)
+	withAndroidApp(func(a *App) { _ = a.PreviousStream() })
 }
 
 //export Java_uk_co_jdbnet_icetray_NativeBridge_nativePlayLast
