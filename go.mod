@@ -9,8 +9,8 @@ require (
 	github.com/gopxl/beep/v2 v2.1.1
 	github.com/nfnt/resize v0.0.0-20180221191011-83c6a9932646
 	github.com/wailsapp/wails/v3 v3.1.0
-	golang.org/x/image v0.48.0
-	golang.org/x/sys v0.50.0
+	golang.org/x/image v0.49.0
+	golang.org/x/sys v0.51.0
 )
 
 require (
