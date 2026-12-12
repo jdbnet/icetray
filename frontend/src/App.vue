@@ -51,6 +51,8 @@ import type { StreamTestView } from '../bindings/github.com/jdbnet/icetray/model
 import type { NowPlaying, PlaybackState, SettingsView, StreamView, WailsEvent } from './types'
 import { Browser, Events } from '@wailsio/runtime'
 
+const webPlayer = import.meta.env.VITE_ICETRAY_WEB === '1'
+
 const iconSize = 18
 const iconSizeLg = 22
 const iconSizeSm = 15
@@ -217,7 +219,7 @@ function isNewerVersion(latest: string, current: string): boolean {
 }
 
 async function checkForUpdate() {
-  if (!settings.value.desktop) return
+  if (webPlayer || !settings.value.desktop) return
   try {
     const response = await fetch(`${updateSiteUrl}/version.json`, { cache: 'no-store' })
     if (!response.ok) return
@@ -562,7 +564,7 @@ onUnmounted(() => {
     <div v-if="showSettings" class="border-b border-white/10 bg-white/5 px-4 py-4 sm:px-6">
       <p class="mb-3 text-sm font-medium text-zinc-300">Settings</p>
       <div class="space-y-4">
-        <div class="setting-row">
+        <div v-if="!webPlayer" class="setting-row">
           <div class="setting-copy">
             <p class="setting-title">Autoplay on startup</p>
           </div>
@@ -576,7 +578,7 @@ onUnmounted(() => {
             <span class="setting-switch-track" />
           </label>
         </div>
-        <div v-if="settings.desktop" class="setting-row">
+        <div v-if="settings.desktop && !webPlayer" class="setting-row">
           <div class="setting-copy">
             <p class="setting-title">Launch on login</p>
           </div>
@@ -590,7 +592,7 @@ onUnmounted(() => {
             <span class="setting-switch-track" />
           </label>
         </div>
-        <div class="setting-row">
+        <div v-if="!webPlayer" class="setting-row">
           <div class="setting-copy">
             <p class="setting-title">Stream crossfade</p>
           </div>
@@ -611,7 +613,7 @@ onUnmounted(() => {
             >
           </div>
         </div>
-        <div v-if="settings.desktop" class="setting-row">
+        <div v-if="settings.desktop && !webPlayer" class="setting-row">
           <div class="setting-copy">
             <p class="setting-title">Start minimised</p>
           </div>
@@ -648,7 +650,7 @@ onUnmounted(() => {
             About
           </button>
         </div>
-        <div class="setting-row">
+        <div v-if="!webPlayer" class="setting-row">
           <p class="setting-title">Version</p>
           <p class="font-mono text-sm text-zinc-400">
             {{ settings.version }}
@@ -822,7 +824,7 @@ onUnmounted(() => {
             <img src="/icon.png" alt="" class="h-16 w-16 rounded-2xl" />
             <div>
               <h3 class="text-lg font-semibold">About IceTray</h3>
-              <p v-if="settings.version" class="font-mono text-sm text-zinc-400">{{ settings.version }}</p>
+              <p v-if="settings.version && !webPlayer" class="font-mono text-sm text-zinc-400">{{ settings.version }}</p>
             </div>
           </div>
           <button class="icon-btn" title="Close" aria-label="Close" @click="showAbout = false">
@@ -901,6 +903,7 @@ onUnmounted(() => {
         </div>
         <div class="mt-6 flex justify-end gap-2">
           <button
+            v-if="!webPlayer"
             class="icon-btn"
             title="Test stream"
             aria-label="Test stream"

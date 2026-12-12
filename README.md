@@ -3,12 +3,13 @@
 
   # IceTray
 
-  IceTray is a multiplatform Icecast stream player available for Windows, macOS, Linux and Android.
+  IceTray is an Icecast stream player for Windows, macOS, Linux, and Android, plus a web player in the browser.
 
 </div>
 
 ## Features
 
+- **Web player**: The same library and controls in the browser at `/player/` on the website. Stations stay in that browser. Tray controls, crossfade, Icecast metadata, and zip backup stay in the desktop and Android apps.
 - **Modern player UI**: Stream library, artwork, volume, and now playing info
 - **Desktop system tray**: Background playback with Play, Pause and Stop
 - **Embedded audio engine**: Powered by `gopxl/beep` with internal buffering for network hiccups

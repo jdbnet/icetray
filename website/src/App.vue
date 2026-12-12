@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, Terminal } from '@lucide/vue'
+import { Download, Globe, Play, Terminal } from '@lucide/vue'
 import BrandMark from './components/BrandMark.vue'
 import DownloadButton from './components/DownloadButton.vue'
 import GithubIcon from './components/GithubIcon.vue'
@@ -7,6 +7,10 @@ import StoreButton from './components/StoreButton.vue'
 import { artifactUrl, artifacts, site } from './site'
 
 const features = [
+  {
+    title: 'Web player',
+    text: 'The same library and controls in the browser. Stations you add stay on this device.',
+  },
   {
     title: 'Modern player UI',
     text: 'Stream library, artwork, volume, and now playing info in one place.',
@@ -78,6 +82,9 @@ const headlessSnippet = `./icetray-headless-linux-amd64 --stream https://icecast
           <a href="#download" class="hidden hover:text-zinc-100 transition-colors md:inline">
             Download
           </a>
+          <a href="/player/" class="hidden hover:text-zinc-100 transition-colors md:inline">
+            Web Player
+          </a>
           <a
             :href="site.githubUrl"
             target="_blank"
@@ -104,7 +111,7 @@ const headlessSnippet = `./icetray-headless-linux-amd64 --stream https://icecast
           Internet radio for Icecast
         </h1>
         <p class="mx-auto mt-4 max-w-2xl text-lg text-zinc-400">
-          IceTray is a multiplatform Icecast stream player available for Windows, macOS, Linux and Android.
+          IceTray is an Icecast stream player for Windows, macOS, Linux, and Android, plus a web player in the browser.
         </p>
         <p class="mt-3 text-sm text-zinc-500">Release v{{ site.version }}</p>
         <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -114,6 +121,13 @@ const headlessSnippet = `./icetray-headless-linux-amd64 --stream https://icecast
           >
             <Download :size="18" />
             Download v{{ site.version }}
+          </a>
+          <a
+            href="/player/"
+            class="inline-flex items-center gap-2 rounded-lg border border-zinc-700 px-5 py-2.5 text-sm font-medium text-zinc-200 hover:border-zinc-500 hover:bg-zinc-900 transition-colors"
+          >
+            <Play :size="18" />
+            Open Web Player
           </a>
           <a
             :href="site.githubUrl"
@@ -147,13 +161,21 @@ const headlessSnippet = `./icetray-headless-linux-amd64 --stream https://icecast
       <section id="how-it-works" class="border-t border-zinc-800/60">
         <div class="mx-auto max-w-5xl px-4 py-16 sm:px-6">
           <h2 class="text-2xl font-semibold">How it works</h2>
-          <div class="mt-10 grid gap-8 md:grid-cols-3">
+          <div class="mt-10 grid gap-8 md:grid-cols-2">
+            <div class="rounded-xl border border-zinc-800 p-6">
+              <Globe class="text-zinc-200" :size="32" />
+              <h3 class="mt-4 font-medium">Web player</h3>
+              <p class="mt-2 text-sm text-zinc-400">
+                Open the player in your browser, add stream URLs, and keep them in this browser.
+                Tray controls, crossfade, and Icecast metadata stay in the desktop and Android apps.
+              </p>
+            </div>
             <div class="rounded-xl border border-zinc-800 p-6">
               <BrandMark src="/brands/windows.svg" alt="" :height="32" />
               <h3 class="mt-4 font-medium">Desktop</h3>
               <p class="mt-2 text-sm text-zinc-400">
                 Add Icecast URLs to your library, pick artwork, and control playback from the
-                window or system tray. Optional launch on login and minimized start.
+                window or system tray. Optional launch on login and minimised start.
               </p>
             </div>
             <div class="rounded-xl border border-zinc-800 p-6">
@@ -352,7 +374,7 @@ const headlessSnippet = `./icetray-headless-linux-amd64 --stream https://icecast
                 <StoreButton :href="site.playStoreUrl" />
                 <DownloadButton
                   :href="artifactUrl(artifacts.androidApk)"
-                  :label="`APK (v${site.version})`"
+                  label="APK"
                 />
               </div>
             </div>
