@@ -70,9 +70,10 @@ tasks:
       GOOS: linux
       CGO_ENABLED: 1
       GOARCH: '{{.ARCH | default ARCH}}'
-      GOAMD64: v1
-      CGO_CFLAGS: '-march=x86-64-v2 -O2'
-      CGO_CXXFLAGS: '-march=x86-64-v2 -O2'
+      # x86-64-v2 is amd64-only. arm64 CI uses an AArch64 gcc that rejects -march=x86-64-v2.
+      GOAMD64: '{{if eq (.ARCH | default ARCH) "amd64"}}v1{{end}}'
+      CGO_CFLAGS: '{{if eq (.ARCH | default ARCH) "amd64"}}-march=x86-64-v2 -O2{{end}}'
+      CGO_CXXFLAGS: '{{if eq (.ARCH | default ARCH) "amd64"}}-march=x86-64-v2 -O2{{end}}'
 
   build:docker:
     summary: Builds for Linux using Docker (for non-Linux hosts or when no C compiler available)
