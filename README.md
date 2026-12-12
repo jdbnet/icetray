@@ -9,7 +9,7 @@
 
 ## Features
 
-- **Web player**: The same library and controls in the browser at `/player/` on the website. Stations stay in that browser. Tray controls, crossfade, Icecast metadata, and zip backup stay in the desktop and Android apps.
+- **Web player**: The same library and controls in the browser at `/player/` on the website. Stations stay in that browser. Backup and restore uses the same `.zip` as the desktop and Android apps. Tray controls, crossfade, and Icecast metadata stay in those apps.
 - **Modern player UI**: Stream library, artwork, volume, and now playing info
 - **Desktop system tray**: Background playback with Play, Pause and Stop
 - **Embedded audio engine**: Powered by `gopxl/beep` with internal buffering for network hiccups

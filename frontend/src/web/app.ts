@@ -6,6 +6,7 @@ import type {
   StreamTestView,
   StreamView,
 } from '../../bindings/github.com/jdbnet/icetray/models'
+import { readBundle, writeBundle } from './bundle'
 import { emit } from './runtime'
 
 const STORAGE_KEY = 'icetray.webplayer'
@@ -353,35 +354,43 @@ export async function PickStreamImage(streamID: string): Promise<StreamView> {
   return updated
 }
 
-export function ExportStreams(): Promise<void> {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })
+export async function ExportStreams(): Promise<void> {
+  const blob = await writeBundle(state.streams, state.autoplay, state.volume)
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = 'icetray-web.json'
+  link.download = 'icetray-streams.zip'
   link.click()
   URL.revokeObjectURL(url)
-  return Promise.resolve()
 }
 
 export async function ImportStreams(replace: boolean): Promise<ImportStreamsResult> {
-  const file = await pickFile('application/json,.json')
+  const file = await pickFile('.zip,application/zip')
   if (!file) throw new Error('cancelled')
-  const text = await file.text()
-  const parsed = JSON.parse(text) as Partial<StoredState>
-  const incoming = Array.isArray(parsed.streams) ? parsed.streams.filter(isStream) : []
-  if (incoming.length === 0) return { imported: 0 }
-  state.streams = replace ? incoming : [...state.streams, ...incoming]
-  if (typeof parsed.volume === 'number') state.volume = clamp(parsed.volume, 0, 100, state.volume)
-  if (typeof parsed.crossfadeSeconds === 'number') {
-    state.crossfadeSeconds = clamp(parsed.crossfadeSeconds, 0, 8, state.crossfadeSeconds)
+  const bundle = await readBundle(file)
+  if (replace) {
+    state.streams = bundle.streams
+  } else {
+    const urls = new Set(state.streams.map((stream) => stream.url))
+    const ids = new Set(state.streams.map((stream) => stream.id))
+    const added: StreamView[] = []
+    for (const stream of bundle.streams) {
+      if (urls.has(stream.url)) continue
+      if (ids.has(stream.id)) stream.id = crypto.randomUUID()
+      urls.add(stream.url)
+      ids.add(stream.id)
+      added.push(stream)
+    }
+    state.streams = [...state.streams, ...added]
+    bundle.streams = added
   }
-  if (typeof parsed.autoplay === 'boolean') state.autoplay = parsed.autoplay
+  if (typeof bundle.volume === 'number') state.volume = clamp(bundle.volume, 0, 100, state.volume)
+  state.autoplay = bundle.autoplay
   audio.volume = state.volume / 100
   persist()
   emit('streams:changed', null)
   emitPlayback()
-  return { imported: incoming.length }
+  return { imported: bundle.streams.length }
 }
 
 function readDataUrl(file: File): Promise<string> {
