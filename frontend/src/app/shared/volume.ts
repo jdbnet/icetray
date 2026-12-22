@@ -8,7 +8,7 @@ import { PlayerStore } from '../core/store';
   selector: 'app-volume',
   imports: [HlmSlider, NgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex min-w-0 items-center gap-3', '[class.hidden]': '!store.settings().desktop' },
+  host: { class: 'flex min-w-0 items-center gap-3', '[style.display]': "store.settings().desktop ? null : 'none'" },
   template: `
     <ng-icon name="lucideVolume2" class="text-muted-foreground shrink-0" />
     <hlm-slider
