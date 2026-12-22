@@ -20,6 +20,7 @@ type Stream struct {
 	Name  string `json:"name"`
 	URL   string `json:"url"`
 	Image string `json:"image,omitempty"`
+	Group string `json:"group,omitempty"`
 }
 
 const (

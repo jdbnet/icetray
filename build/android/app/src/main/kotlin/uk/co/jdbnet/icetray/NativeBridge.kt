@@ -41,6 +41,12 @@ object NativeBridge {
     external fun nativeExoReady()
 
     @JvmStatic
+    external fun nativeExoTitle(url: String, title: String)
+
+    @JvmStatic
+    external fun nativeExoProblem(url: String, problem: String)
+
+    @JvmStatic
     fun onSessionUpdate(json: String) {
         val payload = JSONObject(json)
         Log.i(

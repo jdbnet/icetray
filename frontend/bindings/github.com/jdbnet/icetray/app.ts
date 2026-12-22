@@ -12,6 +12,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as history$0 from "./history/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as metadata$0 from "./metadata/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -21,8 +24,15 @@ import * as $models from "./models.js";
 /**
  * AddStream creates a new stream.
  */
-export function AddStream(name: string, url: string): $CancellablePromise<$models.StreamView> {
-    return $Call.ByID(142269684, name, url);
+export function AddStream(name: string, url: string, group: string): $CancellablePromise<$models.StreamView> {
+    return $Call.ByID(142269684, name, url, group);
+}
+
+/**
+ * ClearHistory empties the track history.
+ */
+export function ClearHistory(): $CancellablePromise<void> {
+    return $Call.ByID(3429172794);
 }
 
 /**
@@ -37,6 +47,13 @@ export function CurrentStreamID(): $CancellablePromise<string> {
  */
 export function ExportStreams(): $CancellablePromise<void> {
     return $Call.ByID(1269233600);
+}
+
+/**
+ * GetHistory returns recently heard tracks, newest first.
+ */
+export function GetHistory(): $CancellablePromise<history$0.Entry[] | null> {
+    return $Call.ByID(210907985);
 }
 
 /**
@@ -68,10 +85,24 @@ export function GetSettings(): $CancellablePromise<$models.SettingsView> {
 }
 
 /**
+ * GetSleepTimer returns when playback will stop, or zero.
+ */
+export function GetSleepTimer(): $CancellablePromise<number> {
+    return $Call.ByID(2975985011);
+}
+
+/**
  * GetStreams returns all saved streams with optional embedded image data.
  */
 export function GetStreams(): $CancellablePromise<$models.StreamView[] | null> {
     return $Call.ByID(929629524);
+}
+
+/**
+ * ImportPlaylist adds the streams listed in an .m3u or .pls file the user picks.
+ */
+export function ImportPlaylist(): $CancellablePromise<$models.ImportStreamsResult> {
+    return $Call.ByID(2207973858);
 }
 
 /**
@@ -128,6 +159,13 @@ export function MediaStop(): $CancellablePromise<void> {
  */
 export function NextStream(): $CancellablePromise<void> {
     return $Call.ByID(308399792);
+}
+
+/**
+ * NowPlayingTitle is the current track, for the tray menu.
+ */
+export function NowPlayingTitle(): $CancellablePromise<string> {
+    return $Call.ByID(3008935283);
 }
 
 /**
@@ -236,6 +274,14 @@ export function SetShellRefresh(fn: any): $CancellablePromise<void> {
 }
 
 /**
+ * SetSleepTimer stops playback after the given minutes. Zero cancels the timer.
+ * It returns when playback will stop, in Unix milliseconds.
+ */
+export function SetSleepTimer(minutes: number): $CancellablePromise<number> {
+    return $Call.ByID(3322900031, minutes);
+}
+
+/**
  * SetVolume sets volume 0-100. Android uses the device volume only.
  */
 export function SetVolume(vol: number): $CancellablePromise<void> {
@@ -292,8 +338,8 @@ export function TrayStop(): $CancellablePromise<void> {
 }
 
 /**
- * UpdateStream updates stream name and URL.
+ * UpdateStream updates a stream's name, URL and group.
  */
-export function UpdateStream(id: string, name: string, url: string): $CancellablePromise<void> {
-    return $Call.ByID(2573398884, id, name, url);
+export function UpdateStream(id: string, name: string, url: string, group: string): $CancellablePromise<void> {
+    return $Call.ByID(2573398884, id, name, url, group);
 }

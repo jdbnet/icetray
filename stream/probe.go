@@ -2,6 +2,7 @@ package stream
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,12 +13,17 @@ import (
 
 const probeTimeout = 8 * time.Second
 
+// ErrPlaylist means the URL is a playlist file rather than a stream.
+var ErrPlaylist = errors.New("that URL is a playlist file")
+
 // ProbeInfo describes a stream that responded to a connection test.
 type ProbeInfo struct {
 	Name        string
 	ContentType string
 	Bitrate     string
 	Genre       string
+	// Unsupported names a codec the desktop engine cannot decode.
+	Unsupported string
 }
 
 // Probe checks that a URL responds like an audio stream.
@@ -50,17 +56,28 @@ func Probe(ctx context.Context, rawURL string) (ProbeInfo, error) {
 	contentType := strings.ToLower(resp.Header.Get("Content-Type"))
 	switch {
 	case isPlaylist(contentType):
-		return ProbeInfo{}, fmt.Errorf("that URL is a playlist file, paste the stream URL instead")
+		return ProbeInfo{}, ErrPlaylist
 	case isWebPage(contentType):
 		return ProbeInfo{}, fmt.Errorf("that URL returned a web page, not an audio stream")
 	case isAudio(contentType) || resp.Header.Get("Icy-Metaint") != "" || resp.Header.Get("Icy-Name") != "":
-		return probeInfo(resp.Header), nil
+		info := probeInfo(resp.Header)
+		// Ogg holds several codecs, so look inside; icy-metaint would corrupt the peek.
+		var head []byte
+		if strings.Contains(contentType, "ogg") {
+			head = make([]byte, 512)
+			n, _ := io.ReadFull(resp.Body, head)
+			head = head[:n]
+		}
+		info.Unsupported = UnsupportedCodec(contentType, head)
+		return info, nil
 	}
 
 	buf := make([]byte, 1024)
 	n, err := resp.Body.Read(buf)
 	if n > 0 {
-		return probeInfo(resp.Header), nil
+		info := probeInfo(resp.Header)
+		info.Unsupported = UnsupportedCodec(contentType, buf[:n])
+		return info, nil
 	}
 	if err != nil && err != io.EOF {
 		return ProbeInfo{}, fmt.Errorf("could not read audio from the stream")

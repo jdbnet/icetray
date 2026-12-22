@@ -18,6 +18,7 @@ import (
 
 	"github.com/jdbnet/icetray/config"
 	"github.com/jdbnet/icetray/exportbundle"
+	"github.com/jdbnet/icetray/history"
 	"github.com/jdbnet/icetray/images"
 	"github.com/jdbnet/icetray/logger"
 	"github.com/jdbnet/icetray/mediasession"
@@ -32,6 +33,7 @@ type StreamView struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
 	URL       string `json:"url"`
+	Group     string `json:"group,omitempty"`
 	Image     string `json:"image,omitempty"`
 	ImageData string `json:"imageData,omitempty"`
 }
@@ -43,6 +45,7 @@ type PlaybackState struct {
 	Loading  bool   `json:"loading"`
 	StreamID string `json:"streamId"`
 	Volume   int    `json:"volume"`
+	Error    string `json:"error,omitempty"`
 }
 
 // SettingsView exposes app settings to the frontend.
@@ -75,6 +78,16 @@ type App struct {
 	metaCancel   context.CancelFunc
 	nowPlaying   metadata.NowPlaying
 	currentID    string
+	// liveURL, inline and problem describe the connection now playing (metaMu).
+	liveURL string
+	inline  stream.Info
+	problem string
+	history *history.Store
+
+	sleepMu     sync.Mutex
+	sleepTimer  *time.Timer
+	sleepGen    uint64
+	sleepEndsAt int64
 	// androidPlayback is the local play/pause/loading state when Android uses ExoPlayer
 	// instead of the beep/oto engine.
 	androidPlayback androidLocalPlayback
@@ -94,7 +107,10 @@ func NewApp(cfg *config.Config, p *player.Player, sup *stream.Supervisor, sm sta
 		player:     p,
 		supervisor: sup,
 		startupMgr: sm,
+		history:    history.Open(filepath.Dir(cfg.ImagesDir())),
 	}
+	sup.SetListeners(a.onStationInfo, a.onStationStatus)
+	p.SetTitleListener(a.onStreamTitle)
 	p.AddStateChangeListener(a.emitPlaybackState)
 	a.applyCrossfadeFromConfig()
 	return a
@@ -147,6 +163,10 @@ func (a *App) ServiceStartup(_ context.Context, _ application.ServiceOptions) er
 			time.Sleep(500 * time.Millisecond)
 			a.playbackMu.Lock()
 			defer a.playbackMu.Unlock()
+			// Android Auto may already have handed over a station.
+			if a.currentID != "" {
+				return
+			}
 			if err := a.playLastStreamLocked(); err != nil {
 				logger.LogError("Autoplay failed", err)
 			}
@@ -188,6 +208,8 @@ func (a *App) emitNowPlaying() {
 		return
 	}
 	a.wails.Event.Emit("nowplaying:update", np)
+	a.recordHistory(np)
+	a.refreshShell()
 	pushAndroidSession(a, a.GetPlaybackState(), np)
 	a.publishMediaSession()
 }
@@ -238,6 +260,7 @@ func (a *App) GetStreams() []StreamView {
 			Name:  s.Name,
 			URL:   s.URL,
 			Image: s.Image,
+			Group: s.Group,
 		}
 		if s.Image != "" {
 			path := images.ImagePath(a.cfg.ImagesDir(), s.Image)
@@ -251,18 +274,23 @@ func (a *App) GetStreams() []StreamView {
 }
 
 // AddStream creates a new stream.
-func (a *App) AddStream(name, url string) (StreamView, error) {
+func (a *App) AddStream(name, url, group string) (StreamView, error) {
 	name = strings.TrimSpace(name)
 	url = strings.TrimSpace(url)
+	group = strings.TrimSpace(group)
 	if name == "" || url == "" {
 		return StreamView{}, errInvalidInput("name and URL are required")
 	}
-	s, err := a.cfg.AddStream(name, url)
+	url, err := resolveStreamURL(url)
+	if err != nil {
+		return StreamView{}, err
+	}
+	s, err := a.cfg.AddStream(name, url, group)
 	if err != nil {
 		return StreamView{}, err
 	}
 	a.emitStreamsChanged()
-	return StreamView{ID: s.ID, Name: s.Name, URL: s.URL}, nil
+	return StreamView{ID: s.ID, Name: s.Name, URL: s.URL, Group: s.Group}, nil
 }
 
 // StreamTestView is the result of testing a stream URL from the add/edit dialog.
@@ -275,29 +303,18 @@ type StreamTestView struct {
 	Error       string `json:"error,omitempty"`
 }
 
-// TestStream checks a stream URL and returns connection details or an error message.
-func (a *App) TestStream(rawURL string) StreamTestView {
-	info, err := stream.Probe(context.Background(), rawURL)
-	if err != nil {
-		return StreamTestView{Error: err.Error()}
-	}
-	return StreamTestView{
-		OK:          true,
-		Name:        info.Name,
-		ContentType: info.ContentType,
-		Bitrate:     info.Bitrate,
-		Genre:       info.Genre,
-	}
-}
-
-// UpdateStream updates stream name and URL.
-func (a *App) UpdateStream(id, name, url string) error {
+// UpdateStream updates a stream's name, URL and group.
+func (a *App) UpdateStream(id, name, url, group string) error {
 	name = strings.TrimSpace(name)
 	url = strings.TrimSpace(url)
 	if name == "" || url == "" {
 		return errInvalidInput("name and URL are required")
 	}
-	if err := a.cfg.UpdateStream(id, name, url); err != nil {
+	url, err := resolveStreamURL(url)
+	if err != nil {
+		return err
+	}
+	if err := a.cfg.UpdateStream(id, name, url, strings.TrimSpace(group)); err != nil {
 		return err
 	}
 	a.emitStreamsChanged()
@@ -362,7 +379,7 @@ func (a *App) PickStreamImage(streamID string) (StreamView, error) {
 	if !ok {
 		return StreamView{}, errInvalidInput("stream not found")
 	}
-	view := StreamView{ID: s.ID, Name: s.Name, URL: s.URL, Image: s.Image}
+	view := StreamView{ID: s.ID, Name: s.Name, URL: s.URL, Group: s.Group, Image: s.Image}
 	saved, err := os.ReadFile(images.ImagePath(a.cfg.ImagesDir(), filename))
 	if err == nil {
 		view.ImageData = "data:image/png;base64," + base64.StdEncoding.EncodeToString(saved)
@@ -503,11 +520,10 @@ func (a *App) playStreamLocked(id string) error {
 	}
 
 	if a.supervisor.IsRunning() && a.player.IsRunning() && a.currentID != "" {
-		a.stopMetadataPoller()
-		a.supervisor.SwitchStream(s.URL)
 		_ = a.cfg.SetLastStreamID(id)
 		a.currentID = id
 		a.startMetadataPoller(s.URL)
+		a.supervisor.SwitchStream(s.URL)
 		a.emitPlaybackState()
 		return nil
 	}
@@ -517,11 +533,11 @@ func (a *App) playStreamLocked(id string) error {
 	if err := a.player.Play(s.URL); err != nil {
 		return err
 	}
-	a.supervisor.Start(s.URL)
-	a.player.SetVolume(a.playbackVolume())
 	_ = a.cfg.SetLastStreamID(id)
 	a.currentID = id
 	a.startMetadataPoller(s.URL)
+	a.supervisor.Start(s.URL)
+	a.player.SetVolume(a.playbackVolume())
 	a.emitPlaybackState()
 	return nil
 }
@@ -540,9 +556,15 @@ func (a *App) Pause() error {
 		return nil
 	}
 
+	if !a.player.IsRunning() || a.player.IsPaused() {
+		return nil
+	}
+	// Disconnect, so that resuming rejoins the broadcast live.
 	if err := a.player.Pause(); err != nil {
 		return err
 	}
+	a.supervisor.Stop()
+	a.player.ClearSource()
 	a.emitPlaybackState()
 	return nil
 }
@@ -561,9 +583,17 @@ func (a *App) Resume() error {
 		return nil
 	}
 
+	if !a.player.IsPaused() {
+		return nil
+	}
+	s, ok := a.cfg.GetStreamByID(a.currentID)
+	if !ok {
+		return nil
+	}
 	if err := a.player.Resume(); err != nil {
 		return err
 	}
+	a.supervisor.Start(s.URL)
 	a.emitPlaybackState()
 	return nil
 }
@@ -625,6 +655,7 @@ func (a *App) Stop() error {
 	a.playbackMu.Lock()
 	defer a.playbackMu.Unlock()
 
+	a.SetSleepTimer(0)
 	a.stopPlaybackLocked()
 	a.androidPlayback = androidLocalPlayback{}
 	a.currentID = ""
@@ -644,6 +675,7 @@ func (a *App) GetPlaybackState() PlaybackState {
 			Loading:  ap.running && !ap.paused && ap.loading,
 			StreamID: a.currentID,
 			Volume:   a.cfg.GetVolume(),
+			Error:    a.playbackProblem(),
 		}
 	}
 	return PlaybackState{
@@ -652,6 +684,7 @@ func (a *App) GetPlaybackState() PlaybackState {
 		Loading:  a.player.IsBuffering(),
 		StreamID: a.currentID,
 		Volume:   a.cfg.GetVolume(),
+		Error:    a.playbackProblem(),
 	}
 }
 
@@ -677,6 +710,16 @@ func (a *App) playStreamAndroidLocked(s config.Stream, id string) error {
 	return nil
 }
 
+// markAndroidPlaybackProblem shows ExoPlayer reconnecting.
+func (a *App) markAndroidPlaybackProblem(url, problem string) {
+	a.playbackMu.Lock()
+	if a.androidPlayback.running && !a.androidPlayback.paused {
+		a.androidPlayback.loading = true
+	}
+	a.playbackMu.Unlock()
+	a.onStationStatus(url, problem)
+}
+
 // markAndroidPlaybackReady clears the loading flag once ExoPlayer is producing audio.
 func (a *App) markAndroidPlaybackReady() {
 	a.playbackMu.Lock()
@@ -686,6 +729,9 @@ func (a *App) markAndroidPlaybackReady() {
 	}
 	a.androidPlayback.loading = false
 	a.playbackMu.Unlock()
+	a.metaMu.Lock()
+	a.problem = ""
+	a.metaMu.Unlock()
 	a.emitPlaybackState()
 }
 
@@ -762,6 +808,16 @@ func (a *App) GetNowPlaying() metadata.NowPlaying {
 	a.metaMu.Lock()
 	defer a.metaMu.Unlock()
 	np := a.nowPlaying
+	// The stream's own title matches what is audible; the server stats lag behind.
+	if a.inline.Title != "" {
+		np.Title = a.inline.Title
+	}
+	if np.Station == "" {
+		np.Station = a.inline.Station
+	}
+	if np.Genre == "" {
+		np.Genre = a.inline.Genre
+	}
 	np.Generation = a.metaGen
 	return np
 }
@@ -769,6 +825,8 @@ func (a *App) GetNowPlaying() metadata.NowPlaying {
 func (a *App) setNowPlaying(np metadata.NowPlaying) {
 	a.metaMu.Lock()
 	a.nowPlaying = np
+	a.inline = stream.Info{}
+	a.liveURL, a.problem = "", ""
 	a.metaMu.Unlock()
 }
 
@@ -796,6 +854,8 @@ func (a *App) startMetadataPoller(streamURL string) {
 	a.metaGen++
 	gen := a.metaGen
 	a.nowPlaying = metadata.NowPlaying{}
+	a.inline = stream.Info{}
+	a.liveURL, a.problem = streamURL, ""
 	a.metaMu.Unlock()
 	a.emitNowPlaying()
 
@@ -902,6 +962,7 @@ func (a *App) Shutdown() {
 	a.playbackMu.Lock()
 	a.stopPlaybackLocked()
 	a.playbackMu.Unlock()
+	a.SetSleepTimer(0)
 	mediasession.Close()
 	clearAndroidSession()
 	logger.Log("Application shutdown")

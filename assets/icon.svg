@@ -1,0 +1,11 @@
+<!-- The IceTray logo. After changing it, run scripts/stage-wails-icons.sh. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<g fill="#4aa8ff">
+  <rect x="5" y="48" width="11" height="27" rx="5.25"/>
+  <rect x="27" y="27" width="10" height="69" rx="5.25"/>
+  <rect x="48" y="11" width="11" height="106" rx="5.25"/>
+  <rect x="69" y="38" width="11" height="47" rx="5.25"/>
+  <rect x="91" y="21" width="10" height="80" rx="5.25"/>
+  <rect x="112" y="48" width="11" height="26" rx="5.25"/>
+</g>
+</svg>
