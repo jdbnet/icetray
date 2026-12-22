@@ -27,7 +27,7 @@ type sourceEntry struct {
 	Data  map[string]any
 }
 
-// Fetch polls Icecast for now playing metadata using publicstats, legacy status-json, and ICY fallbacks.
+// Fetch polls Icecast for now playing metadata using publicstats with a legacy status-json fallback.
 func Fetch(ctx context.Context, streamURL string) (NowPlaying, error) {
 	base, mount, err := parseStreamURL(streamURL)
 	if err != nil {
@@ -39,10 +39,6 @@ func Fetch(ctx context.Context, streamURL string) (NowPlaying, error) {
 	}
 
 	if np, err := fetchLegacyStats(ctx, base, mount); err == nil {
-		return np, nil
-	}
-
-	if np, err := fetchICYMetadata(ctx, streamURL); err == nil {
 		return np, nil
 	}
 
@@ -109,95 +105,6 @@ func fetchLegacyStats(ctx context.Context, base, mount string) (NowPlaying, erro
 	}
 
 	return NowPlaying{}, errors.New("mount not found in status-json")
-}
-
-func fetchICYMetadata(ctx context.Context, streamURL string) (NowPlaying, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, streamURL, nil)
-	if err != nil {
-		return NowPlaying{}, err
-	}
-	req.Header.Set("Icy-MetaData", "1")
-
-	client := &http.Client{Timeout: 12 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return NowPlaying{}, err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return NowPlaying{}, fmt.Errorf("stream returned %d", resp.StatusCode)
-	}
-
-	np := NowPlaying{
-		Station: firstHeader(resp.Header, "Icy-Name", "Ice-Name", "icy-name"),
-		Genre:   firstHeader(resp.Header, "Icy-Genre", "Ice-Genre", "icy-genre"),
-	}
-
-	metaInt := firstHeader(resp.Header, "Icy-MetaInt", "icy-metaint")
-	if metaInt == "" {
-		if np.Title != "" || np.Station != "" {
-			return np, nil
-		}
-		return NowPlaying{}, errors.New("stream has no icy-metaint")
-	}
-
-	blockSize, err := strconv.Atoi(metaInt)
-	if err != nil || blockSize <= 0 {
-		return NowPlaying{}, errors.New("invalid icy-metaint")
-	}
-
-	title, err := readFirstICYTitle(resp.Body, blockSize)
-	if err == nil && title != "" {
-		np.Title = title
-	}
-
-	if np.Title == "" && np.Station == "" {
-		return NowPlaying{}, errors.New("no icy metadata")
-	}
-
-	return np, nil
-}
-
-func readFirstICYTitle(r io.Reader, blockSize int) (string, error) {
-	audio := make([]byte, blockSize)
-	if _, err := io.ReadFull(r, audio); err != nil {
-		return "", err
-	}
-
-	var metaLenByte [1]byte
-	if _, err := io.ReadFull(r, metaLenByte[:]); err != nil {
-		return "", err
-	}
-
-	metaLen := int(metaLenByte[0]) * 16
-	if metaLen == 0 {
-		return "", errors.New("empty icy metadata block")
-	}
-
-	meta := make([]byte, metaLen)
-	if _, err := io.ReadFull(r, meta); err != nil {
-		return "", err
-	}
-
-	return parseStreamTitle(string(meta)), nil
-}
-
-func parseStreamTitle(meta string) string {
-	for _, part := range strings.Split(meta, ";") {
-		part = strings.TrimSpace(part)
-		if part == "" {
-			continue
-		}
-		key, val, ok := strings.Cut(part, "=")
-		if !ok {
-			continue
-		}
-		if strings.EqualFold(strings.TrimSpace(key), "StreamTitle") {
-			return strings.Trim(val, " '\"")
-		}
-	}
-	return ""
 }
 
 func parseSourceEntries(raw json.RawMessage) ([]sourceEntry, error) {
@@ -374,15 +281,6 @@ func intField(data map[string]any, keys ...string) int {
 		}
 	}
 	return 0
-}
-
-func firstHeader(header http.Header, keys ...string) string {
-	for _, key := range keys {
-		if value := header.Get(key); value != "" {
-			return value
-		}
-	}
-	return ""
 }
 
 func fetchURL(ctx context.Context, endpoint string) ([]byte, error) {

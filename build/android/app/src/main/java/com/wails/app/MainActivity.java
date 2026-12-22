@@ -140,6 +140,7 @@ public class MainActivity extends AppCompatActivity {
         PlaybackSessionHub.INSTANCE.bindContext(this);
         NativeBridge.nativeRegister();
         bridge.initialize();
+        PlaybackSessionHub.INSTANCE.attachGo();
         requestNotificationPermission();
 
         // Set up WebView

@@ -23,6 +23,9 @@ type PlayerController interface {
 	QuitApp()
 	PlayStreamID(id string)
 	CurrentStreamID() string
+	NowPlayingTitle() string
+	MediaNext()
+	MediaPrevious()
 	SetShellRefresh(fn func())
 }
 
@@ -90,6 +93,9 @@ func (tm *TrayManager) rebuildMenu() {
 	})
 	menu.AddSeparator()
 
+	if title := tm.app.NowPlayingTitle(); title != "" {
+		menu.Add(truncate(title, 60)).SetEnabled(false)
+	}
 	tm.playItem = menu.Add("Play").OnClick(func(_ *application.Context) {
 		tm.app.TrayPlay()
 	})
@@ -106,9 +112,18 @@ func (tm *TrayManager) rebuildMenu() {
 	tm.pauseItem.SetHidden(!playing)
 	tm.stopItem.SetHidden(!playing && !running)
 
+	streams := tm.cfg.GetStreams()
+	if len(streams) > 1 {
+		menu.Add("Next Station").OnClick(func(_ *application.Context) {
+			tm.app.MediaNext()
+		})
+		menu.Add("Previous Station").OnClick(func(_ *application.Context) {
+			tm.app.MediaPrevious()
+		})
+	}
+
 	menu.AddSeparator()
 	stations := menu.AddSubmenu("Stations")
-	streams := tm.cfg.GetStreams()
 	if len(streams) == 0 {
 		stations.Add("No stations").SetEnabled(false)
 	} else {
@@ -154,4 +169,12 @@ func (tm *TrayManager) rebuildMenu() {
 
 	tm.menu = menu
 	tm.systray.SetMenu(menu)
+}
+
+func truncate(value string, max int) string {
+	runes := []rune(value)
+	if len(runes) <= max {
+		return value
+	}
+	return string(runes[:max-1]) + "…"
 }

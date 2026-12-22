@@ -26,13 +26,17 @@ const (
 	preBufferPollInterval = 20 * time.Millisecond
 )
 
+// volumeRangeDB is how far below full volume the bottom of the slider sits.
+const volumeRangeDB = 40.0
+
 // uiVolumeToEffect maps a 0-100 UI level to beep's exponential Volume field.
-// Gain is linear: 50% UI means 50% amplitude.
+// Loudness is heard logarithmically, so every step on the slider changes the
+// level by the same number of decibels. 100 is unchanged and 0 is silent.
 func uiVolumeToEffect(vol int) (volume float64, silent bool) {
 	if vol <= 0 {
 		return 0, true
 	}
-	gain := float64(vol) / 100.0
+	gain := math.Pow(10, (float64(vol)/100-1)*volumeRangeDB/20)
 	return math.Log2(gain), false
 }
 
@@ -65,6 +69,7 @@ type Player struct {
 	pendingHandoff *streamHandoff
 	handoffRetire  func()
 	stateListeners []func()
+	titleListener  func(string)
 	sourceWorkers  atomic.Int32
 }
 
@@ -81,6 +86,23 @@ func (p *Player) AddStateChangeListener(fn func()) {
 	p.mu.Lock()
 	p.stateListeners = append(p.stateListeners, fn)
 	p.mu.Unlock()
+}
+
+// SetTitleListener receives track titles carried inside the audio stream (Ogg comments).
+func (p *Player) SetTitleListener(fn func(string)) {
+	p.mu.Lock()
+	p.titleListener = fn
+	p.mu.Unlock()
+}
+
+func (p *Player) notifyTitle(title string, gen uint64) {
+	p.mu.RLock()
+	fn := p.titleListener
+	stale := p.sourceGen != gen
+	p.mu.RUnlock()
+	if fn != nil && !stale {
+		fn(title)
+	}
 }
 
 func (p *Player) notifyStateChange() {
@@ -271,6 +293,7 @@ func (p *Player) playSource(buf StreamBuffer, cancel chan struct{}, gen uint64) 
 	p.sourceWorkers.Add(1)
 	defer p.sourceWorkers.Add(-1)
 
+	ogg := false
 	for {
 		if attachCancelled(cancel, nil) || p.sourceStale(gen) {
 			return
@@ -290,7 +313,20 @@ func (p *Player) playSource(buf StreamBuffer, cancel chan struct{}, gen uint64) 
 		var streamer beep.StreamSeekCloser
 		var format beep.Format
 		decoded := false
-		for {
+		ogg = ogg || isOgg(buf)
+		if ogg {
+			s, f, err := openVorbis(buf, func(title string) { p.notifyTitle(title, gen) })
+			if err != nil {
+				if buf.IsClosed() {
+					return
+				}
+				logger.LogError("playSource: vorbis decode failed, resyncing", err)
+				time.Sleep(50 * time.Millisecond)
+				continue
+			}
+			streamer, format, decoded = s, f, true
+		}
+		for !decoded {
 			if attachCancelled(cancel, nil) || p.sourceStale(gen) {
 				return
 			}
@@ -488,7 +524,7 @@ func (p *Player) Stop() error {
 	return nil
 }
 
-// SetVolume sets the volume (0-100). The selected percentage is applied as linear gain.
+// SetVolume sets the volume (0-100).
 func (p *Player) SetVolume(vol int) error {
 	if vol < 0 {
 		vol = 0

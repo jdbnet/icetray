@@ -6,10 +6,8 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"os/signal"
 	"path/filepath"
 	"runtime"
-	"syscall"
 
 	"github.com/jdbnet/icetray/assets"
 	"github.com/jdbnet/icetray/config"
@@ -21,6 +19,9 @@ import (
 
 func main() {
 	streamURL := flag.String("stream", "", "Stream URL to play directly in terminal mode")
+	station := flag.String("station", "", "Saved station to play in terminal mode, by name or --list number")
+	list := flag.Bool("list", false, "List saved stations and exit")
+	volume := flag.Int("volume", -1, "Terminal mode volume, 0-100 (default: the saved volume)")
 	flag.Parse()
 
 	// Get or create config directory
@@ -37,34 +38,32 @@ func main() {
 	}
 	defer logger.Close()
 
-	// Terminal direct play mode
-	if *streamURL != "" {
-		logger.Log("Running in terminal mode, playing stream: " + *streamURL)
-		
-		player := player.NewPlayer()
-		defer player.Close()
-
+	// Terminal modes
+	if *list || *station != "" || *streamURL != "" {
 		cfg, err := config.LoadConfig(configDir)
-		if err == nil {
-			player.SetVolume(cfg.GetVolume())
-		} else {
-			player.SetVolume(100)
+		if err != nil {
+			logger.LogError("Failed to load config", err)
+			cfg = nil
 		}
-
-		supervisor := stream.NewSupervisor(player)
-		defer supervisor.Stop()
-
-		if err := player.Play(*streamURL); err != nil {
-			logger.LogFatal("Failed to start stream", err)
+		url, name := *streamURL, *streamURL
+		if *list || *station != "" {
+			if cfg == nil {
+				fmt.Fprintln(os.Stderr, "Could not load the station library.")
+				os.Exit(1)
+			}
+			if *list {
+				printStations(cfg)
+				return
+			}
+			s, ok := findStation(cfg.GetStreams(), *station)
+			if !ok {
+				fmt.Fprintf(os.Stderr, "No saved station %q. Use --list to see them.\n", *station)
+				os.Exit(1)
+			}
+			url, name = s.URL, s.Name
 		}
-		supervisor.Start(*streamURL)
-
-		sigChan := make(chan os.Signal, 1)
-		signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
-		
-		fmt.Printf("Playing stream: %s\nPress Ctrl+C to stop...\n", *streamURL)
-		<-sigChan
-		fmt.Println("\nStopping playback...")
+		logger.Log("Running in terminal mode, playing stream: " + url)
+		playInTerminal(cfg, url, name, *volume)
 		return
 	}
 

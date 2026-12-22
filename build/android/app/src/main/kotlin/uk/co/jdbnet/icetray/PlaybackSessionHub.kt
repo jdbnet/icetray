@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import org.json.JSONObject
 import uk.co.jdbnet.icetray.playback.PlaybackService
+import uk.co.jdbnet.icetray.playback.Transport
 
 internal object PlaybackSessionHub {
     @Volatile
@@ -28,6 +29,11 @@ internal object PlaybackSessionHub {
 
     fun bindContext(context: Context) {
         PlaybackService.appContext = context.applicationContext
+    }
+
+    /** Go is running, so it now owns playback. */
+    fun attachGo() {
+        Transport.attachGo()
     }
 
     fun appContext(): Context? = PlaybackService.appContext
