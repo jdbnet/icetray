@@ -20,7 +20,7 @@ contents:
   - src: "./bin/icetray"
     dst: "/usr/local/bin/icetray"
   - src: "./build/appicon.png"
-    dst: "/usr/share/icons/hicolor/128x128/apps/icetray.png"
+    dst: "/usr/share/icons/hicolor/512x512/apps/icetray.png"
   - src: "./build/linux/icetray.desktop"
     dst: "/usr/share/applications/icetray.desktop"
 

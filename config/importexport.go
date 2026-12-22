@@ -140,7 +140,7 @@ func streamsToBundle(streams []Stream) []exportbundle.Stream {
 	out := make([]exportbundle.Stream, len(streams))
 	for i, s := range streams {
 		out[i] = exportbundle.Stream{
-			ID: s.ID, Name: s.Name, URL: s.URL, Image: s.Image,
+			ID: s.ID, Name: s.Name, URL: s.URL, Image: s.Image, Group: s.Group,
 		}
 	}
 	return out
@@ -155,5 +155,5 @@ func streamsFromBundle(streams []exportbundle.Stream) []Stream {
 }
 
 func streamFromBundle(s exportbundle.Stream) Stream {
-	return Stream{ID: s.ID, Name: s.Name, URL: s.URL, Image: s.Image}
+	return Stream{ID: s.ID, Name: s.Name, URL: s.URL, Image: s.Image, Group: s.Group}
 }

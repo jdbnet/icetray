@@ -8,6 +8,8 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
+
+	"github.com/jdbnet/icetray/fsutil"
 )
 
 // Stream represents a saved radio stream.
@@ -16,18 +18,19 @@ type Stream struct {
 	Name  string `json:"name"`
 	URL   string `json:"url"`
 	Image string `json:"image,omitempty"`
+	Group string `json:"group,omitempty"`
 }
 
 // Config represents the application configuration.
 type Config struct {
-	Streams       []Stream `json:"streams"`
-	LastStream    string   `json:"last_stream"`
-	LastStreamID  string   `json:"last_stream_id,omitempty"`
-	Autoplay         bool `json:"autoplay"`
-	Volume           int  `json:"volume"`
-	LaunchOnLogin    bool `json:"launch_on_login"`
-	LaunchMinimized  bool `json:"launch_minimized"`
-	CrossfadeSeconds int  `json:"crossfade_seconds"`
+	Streams          []Stream `json:"streams"`
+	LastStream       string   `json:"last_stream"`
+	LastStreamID     string   `json:"last_stream_id,omitempty"`
+	Autoplay         bool     `json:"autoplay"`
+	Volume           int      `json:"volume"`
+	LaunchOnLogin    bool     `json:"launch_on_login"`
+	LaunchMinimized  bool     `json:"launch_minimized"`
+	CrossfadeSeconds int      `json:"crossfade_seconds"`
 
 	configPath string
 	imagesDir  string
@@ -40,9 +43,9 @@ func LoadConfig(configDir string) (*Config, error) {
 	imagesDir := filepath.Join(configDir, "images")
 
 	cfg := &Config{
-		configPath: configPath,
-		imagesDir:  imagesDir,
-		Streams:    []Stream{},
+		configPath:       configPath,
+		imagesDir:        imagesDir,
+		Streams:          []Stream{},
 		Volume:           50,
 		CrossfadeSeconds: 2,
 	}
@@ -62,8 +65,17 @@ func LoadConfig(configDir string) (*Config, error) {
 		return nil, fmt.Errorf("failed to read config file: %w", err)
 	}
 
-	if err := json.Unmarshal(data, cfg); err != nil {
-		return nil, fmt.Errorf("failed to parse config: %w", err)
+	if err := cfg.parse(data); err != nil {
+		// Keep the damaged file for inspection and fall back to the last good copy.
+		_ = os.Rename(configPath, configPath+".corrupt")
+		backup, backupErr := os.ReadFile(configPath + ".bak")
+		if backupErr == nil {
+			backupErr = cfg.parse(backup)
+		}
+		if saveErr := cfg.Save(); saveErr != nil {
+			return nil, fmt.Errorf("failed to recover config: %w", saveErr)
+		}
+		return cfg, nil
 	}
 
 	cfg.configPath = configPath
@@ -71,6 +83,21 @@ func LoadConfig(configDir string) (*Config, error) {
 	cfg.migrate()
 
 	return cfg, nil
+}
+
+// parse loads JSON into the config, leaving it untouched if the data is invalid.
+func (c *Config) parse(data []byte) error {
+	if !json.Valid(data) {
+		return fmt.Errorf("invalid JSON")
+	}
+	next := Config{Streams: []Stream{}, Volume: c.Volume, CrossfadeSeconds: c.CrossfadeSeconds}
+	if err := json.Unmarshal(data, &next); err != nil {
+		return err
+	}
+	c.Streams, c.Volume, c.CrossfadeSeconds = next.Streams, next.Volume, next.CrossfadeSeconds
+	c.LastStream, c.LastStreamID, c.Autoplay = next.LastStream, next.LastStreamID, next.Autoplay
+	c.LaunchOnLogin, c.LaunchMinimized = next.LaunchOnLogin, next.LaunchMinimized
+	return nil
 }
 
 func (c *Config) migrate() {
@@ -106,26 +133,17 @@ func (c *Config) ImagesDir() string {
 func (c *Config) Save() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-
-	data, err := json.MarshalIndent(c, "", "  ")
-	if err != nil {
-		return fmt.Errorf("failed to marshal config: %w", err)
-	}
-
-	if err := os.WriteFile(c.configPath, data, 0644); err != nil {
-		return fmt.Errorf("failed to write config file: %w", err)
-	}
-
-	return nil
+	return c.saveLocked()
 }
 
 // AddStream adds a new stream and saves the config.
-func (c *Config) AddStream(name, url string) (Stream, error) {
+func (c *Config) AddStream(name, url, group string) (Stream, error) {
 	c.mu.Lock()
 	stream := Stream{
-		ID:   uuid.NewString(),
-		Name: name,
-		URL:  url,
+		ID:    uuid.NewString(),
+		Name:  name,
+		URL:   url,
+		Group: group,
 	}
 	c.Streams = append(c.Streams, stream)
 	c.mu.Unlock()
@@ -133,7 +151,7 @@ func (c *Config) AddStream(name, url string) (Stream, error) {
 }
 
 // UpdateStream updates an existing stream by ID.
-func (c *Config) UpdateStream(id, name, url string) error {
+func (c *Config) UpdateStream(id, name, url, group string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -141,6 +159,7 @@ func (c *Config) UpdateStream(id, name, url string) error {
 		if c.Streams[i].ID == id {
 			c.Streams[i].Name = name
 			c.Streams[i].URL = url
+			c.Streams[i].Group = group
 			return c.saveLocked()
 		}
 	}
@@ -240,7 +259,12 @@ func (c *Config) saveLocked() error {
 	if err != nil {
 		return fmt.Errorf("failed to marshal config: %w", err)
 	}
-	if err := os.WriteFile(c.configPath, data, 0644); err != nil {
+	if previous, err := os.ReadFile(c.configPath); err == nil && json.Valid(previous) {
+		if err := fsutil.WriteAtomic(c.configPath+".bak", previous, 0644); err != nil {
+			return fmt.Errorf("failed to back up config file: %w", err)
+		}
+	}
+	if err := fsutil.WriteAtomic(c.configPath, data, 0644); err != nil {
 		return fmt.Errorf("failed to write config file: %w", err)
 	}
 	return nil

@@ -146,6 +146,8 @@ import (
 	"fmt"
 	"sync"
 	"unsafe"
+
+	"github.com/jdbnet/icetray/stream"
 )
 
 type androidSessionPayload struct {
@@ -326,6 +328,29 @@ func Java_uk_co_jdbnet_icetray_NativeBridge_nativePlay(env *C.JNIEnv, clazz C.jc
 		}
 		_ = a.PlayStream(id)
 	})
+}
+
+//export Java_uk_co_jdbnet_icetray_NativeBridge_nativeExoTitle
+func Java_uk_co_jdbnet_icetray_NativeBridge_nativeExoTitle(env *C.JNIEnv, clazz C.jclass, url, title C.jstring) {
+	rememberJNI(env, clazz)
+	streamURL, value := jniString(env, url), jniString(env, title)
+	withAndroidApp(func(a *App) { a.onStationInfo(streamURL, stream.Info{Title: value}) })
+}
+
+//export Java_uk_co_jdbnet_icetray_NativeBridge_nativeExoProblem
+func Java_uk_co_jdbnet_icetray_NativeBridge_nativeExoProblem(env *C.JNIEnv, clazz C.jclass, url, problem C.jstring) {
+	rememberJNI(env, clazz)
+	streamURL, value := jniString(env, url), jniString(env, problem)
+	withAndroidApp(func(a *App) { a.markAndroidPlaybackProblem(streamURL, value) })
+}
+
+func jniString(env *C.JNIEnv, value C.jstring) string {
+	cstr := C.icetrayJStringToC(env, value)
+	if cstr == nil {
+		return ""
+	}
+	defer C.free(unsafe.Pointer(cstr))
+	return C.GoString(cstr)
 }
 
 //export Java_uk_co_jdbnet_icetray_NativeBridge_nativeExoReady

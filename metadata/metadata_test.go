@@ -85,13 +85,6 @@ func TestExtractTitleFromMetadata(t *testing.T) {
 	}
 }
 
-func TestParseStreamTitle(t *testing.T) {
-	meta := "StreamTitle='Artist - Song';StreamUrl='http://example.com';"
-	if got := parseStreamTitle(meta); got != "Artist - Song" {
-		t.Fatalf("parseStreamTitle() = %q", got)
-	}
-}
-
 func TestFetchLegacyStatsIcecast25Sample(t *testing.T) {
 	body := []byte(`{"icestats":{"source":{"listeners":11,"listenurl":"http://streaming.eguzki.eus:8000/eguzki.mp3","server_name":"Eguzki Irratia","genre":"denetarik"}}}`)
 

@@ -10,7 +10,6 @@ import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import uk.co.jdbnet.icetray.NativeBridge
 import java.io.File
 
 @UnstableApi
@@ -22,6 +21,9 @@ class GoBackingPlayer(looper: Looper) : SimpleBasePlayer(looper) {
     private var artist = "IceTray"
     private var artworkUri: Uri? = null
     private var streamId = ""
+
+    // A station was just chosen and its state has not arrived yet.
+    private var choosing = false
 
     fun applySession(
         playing: Boolean,
@@ -39,6 +41,7 @@ class GoBackingPlayer(looper: Looper) : SimpleBasePlayer(looper) {
         this.artist = artist.ifBlank { "IceTray" }
         this.artworkUri = artworkPath?.takeIf { it.isNotBlank() }?.let { Uri.fromFile(File(it)) }
         this.streamId = streamId
+        choosing = false
         invalidateState()
     }
 
@@ -78,6 +81,8 @@ class GoBackingPlayer(looper: Looper) : SimpleBasePlayer(looper) {
                 Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
                 Player.COMMAND_GET_METADATA,
                 Player.COMMAND_GET_TIMELINE,
+                Player.COMMAND_PREPARE,
+                Player.COMMAND_SET_MEDIA_ITEM,
             )
             .build()
         val builder = State.Builder()
@@ -90,29 +95,47 @@ class GoBackingPlayer(looper: Looper) : SimpleBasePlayer(looper) {
         return builder.build()
     }
 
+    override fun handlePrepare(): ListenableFuture<*> = Futures.immediateVoidFuture()
+
+    override fun handleSetMediaItems(
+        mediaItems: MutableList<MediaItem>,
+        startIndex: Int,
+        startPositionMs: Long,
+    ): ListenableFuture<*> {
+        val wanted = mediaItems.getOrNull(if (startIndex == C.INDEX_UNSET) 0 else startIndex)
+        if (wanted != null) {
+            choosing = true
+            Transport.play(wanted.mediaId)
+        }
+        return Futures.immediateVoidFuture()
+    }
+
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
-        val alreadyPlaying = playing && !paused
+        if (playWhenReady && choosing) {
+            return Futures.immediateVoidFuture()
+        }
+        val alreadyPlaying = (playing || loading) && !paused
         val alreadyPaused = paused
         if (playWhenReady && alreadyPlaying) {
             return Futures.immediateVoidFuture()
         }
-        if (!playWhenReady && (alreadyPaused || !playing)) {
+        if (!playWhenReady && (alreadyPaused || (!playing && !loading))) {
             return Futures.immediateVoidFuture()
         }
         if (playWhenReady) {
             if (paused) {
-                NativeBridge.nativeResume()
+                Transport.resume()
             } else {
-                NativeBridge.nativePlayLast()
+                Transport.playLast()
             }
         } else {
-            NativeBridge.nativePause()
+            Transport.pause()
         }
         return Futures.immediateVoidFuture()
     }
 
     override fun handleStop(): ListenableFuture<*> {
-        NativeBridge.nativeStop()
+        Transport.stop()
         return Futures.immediateVoidFuture()
     }
 
@@ -124,10 +147,10 @@ class GoBackingPlayer(looper: Looper) : SimpleBasePlayer(looper) {
         when (seekCommand) {
             Player.COMMAND_SEEK_TO_NEXT,
             Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
-            -> NativeBridge.nativeNext()
+            -> Transport.next()
             Player.COMMAND_SEEK_TO_PREVIOUS,
             Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
-            -> NativeBridge.nativePrevious()
+            -> Transport.previous()
         }
         return Futures.immediateVoidFuture()
     }

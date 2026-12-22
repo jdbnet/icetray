@@ -17,6 +17,7 @@ export interface PlaybackState {
     "loading": boolean;
     "streamId": string;
     "volume": number;
+    "error"?: string;
 }
 
 /**
@@ -51,6 +52,7 @@ export interface StreamView {
     "id": string;
     "name": string;
     "url": string;
+    "group"?: string;
     "image"?: string;
     "imageData"?: string;
 }

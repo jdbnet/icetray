@@ -6,6 +6,8 @@ frontend/node_modules/
 website/node_modules/
 website/dist/
 frontend/dist/
+frontend/.angular/
+frontend/.nx/
 frontend/wailsjs/
 *.jks
 *.keystore

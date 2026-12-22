@@ -21,8 +21,8 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
 import androidx.media3.session.MediaStyleNotificationHelper
 import com.wails.app.MainActivity
 import com.wails.app.R
@@ -30,10 +30,10 @@ import org.json.JSONObject
 import uk.co.jdbnet.icetray.PlaybackSessionHub
 
 @UnstableApi
-class PlaybackService : MediaSessionService() {
+class PlaybackService : MediaLibraryService() {
     private var player: GoBackingPlayer? = null
     private var exo: ExoPlayback? = null
-    private var mediaSession: MediaSession? = null
+    private var mediaSession: MediaLibrarySession? = null
     private var audioFocusRequest: AudioFocusRequest? = null
     private var pausedForTransientFocus = false
     private var hasAudioFocus = false
@@ -45,7 +45,7 @@ class PlaybackService : MediaSessionService() {
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                uk.co.jdbnet.icetray.NativeBridge.nativePause()
+                Transport.pause()
             }
         }
     }
@@ -57,7 +57,7 @@ class PlaybackService : MediaSessionService() {
         val backing = GoBackingPlayer(Looper.getMainLooper())
         player = backing
         exo = ExoPlayback(this)
-        mediaSession = MediaSession.Builder(this, backing)
+        mediaSession = MediaLibrarySession.Builder(this, backing, LibraryCallback(this))
             .setSessionActivity(
                 PendingIntent.getActivity(
                     this,
@@ -83,7 +83,7 @@ class PlaybackService : MediaSessionService() {
         super.onStartCommand(intent, flags, startId)
         when (intent?.action) {
             ACTION_STOP -> {
-                uk.co.jdbnet.icetray.NativeBridge.nativeStop()
+                Transport.stop()
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -106,14 +106,14 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
         return mediaSession
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         exo?.releaseAll()
         stopForeground(STOP_FOREGROUND_REMOVE)
-        uk.co.jdbnet.icetray.NativeBridge.nativeStopIfBound()
+        Transport.taskRemoved()
         stopSelf()
         super.onTaskRemoved(rootIntent)
     }
@@ -153,7 +153,16 @@ class PlaybackService : MediaSessionService() {
                 url = payload.optString("streamUrl"),
                 crossfadeMs = payload.optInt("crossfadeMs", 2000),
             )
+            // Playback can start without onStartCommand, when a car is bound to us.
+            if (playing || loading) {
+                acquireLocks()
+                requestAudioFocus()
+                registerNoisy()
+            }
             if (!playing && !paused && !loading) {
+                unregisterNoisy()
+                abandonAudioFocus()
+                releaseLocks()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
@@ -230,17 +239,17 @@ class PlaybackService : MediaSessionService() {
                     AudioManager.AUDIOFOCUS_LOSS -> {
                         hasAudioFocus = false
                         pausedForTransientFocus = false
-                        uk.co.jdbnet.icetray.NativeBridge.nativePause()
+                        Transport.pause()
                     }
                     AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                         pausedForTransientFocus = true
-                        uk.co.jdbnet.icetray.NativeBridge.nativePause()
+                        Transport.pause()
                     }
                     AudioManager.AUDIOFOCUS_GAIN -> {
                         hasAudioFocus = true
                         if (pausedForTransientFocus) {
                             pausedForTransientFocus = false
-                            uk.co.jdbnet.icetray.NativeBridge.nativeResume()
+                            Transport.resume()
                         }
                     }
                 }
