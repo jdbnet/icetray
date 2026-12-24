@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sync/atomic"
 
 	"github.com/jdbnet/icetray/assets"
 	"github.com/jdbnet/icetray/config"
@@ -17,7 +18,16 @@ import (
 	"github.com/jdbnet/icetray/stream"
 )
 
+// started guards against main running twice in one process.
+var started atomic.Bool
+
 func main() {
+	// On Android, Wails calls main again whenever the activity is recreated.
+	// The app is still running then, and starting it twice panics.
+	if !started.CompareAndSwap(false, true) {
+		return
+	}
+
 	streamURL := flag.String("stream", "", "Stream URL to play directly in terminal mode")
 	station := flag.String("station", "", "Saved station to play in terminal mode, by name or --list number")
 	list := flag.Bool("list", false, "List saved stations and exit")
