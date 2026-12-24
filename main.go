@@ -40,7 +40,7 @@ func main() {
 
 	// Terminal modes
 	if *list || *station != "" || *streamURL != "" {
-		cfg, err := config.LoadConfig(configDir)
+		cfg, err := loadLibrary(configDir)
 		if err != nil {
 			logger.LogError("Failed to load config", err)
 			cfg = nil
@@ -73,7 +73,7 @@ func main() {
 	logger.Log("IceTray starting up")
 
 	// Load configuration
-	cfg, err := config.LoadConfig(configDir)
+	cfg, err := loadLibrary(configDir)
 	if err != nil {
 		logger.LogFatal("Failed to load config", err)
 	}
@@ -103,6 +103,18 @@ func main() {
 	runHeaded(cfg, player, supervisor, startupMgr)
 
 	logger.Log("IceTray shutting down")
+}
+
+// loadLibrary loads the config, giving a brand new one the demo station.
+func loadLibrary(configDir string) (*config.Config, error) {
+	cfg, err := config.LoadConfig(configDir)
+	if err != nil {
+		return nil, err
+	}
+	if err := cfg.SeedDemoStation(assets.DemoStation); err != nil {
+		logger.LogError("Failed to add the demo station", err)
+	}
+	return cfg, nil
 }
 
 // getConfigDir returns the IceTray config directory, creating it if necessary.

@@ -3,6 +3,7 @@
  * same functions as the Go bindings, over an <audio> element and IndexedDB.
  */
 import { HistoryEntry, ImportResult, NowPlaying, PlaybackState, SettingsView, StreamTestView, StreamView } from './models';
+import { demoStation } from './web/demo';
 import { readBundle, writeBundle } from './web/bundle';
 import { fetchNowPlaying } from './web/metadata';
 import { isHTTP, parsePlaylist } from './web/playlist';
@@ -41,13 +42,17 @@ const state: Stored = { streams: [], volume: 80, autoplay: false, lastStreamId: 
 const audio = new Audio();
 audio.preload = 'none';
 
-const ready = loadState<Stored>().then((saved) => {
+const ready = loadState<Stored>().then(async (saved) => {
   if (saved) {
     state.streams = Array.isArray(saved.streams) ? saved.streams.filter(isStream) : [];
     state.volume = clamp(saved.volume, 80);
     state.autoplay = saved.autoplay === true;
     state.lastStreamId = typeof saved.lastStreamId === 'string' ? saved.lastStreamId : '';
     state.history = Array.isArray(saved.history) ? saved.history : [];
+  } else {
+    // Not saved until the listener does something, so a library that merely
+    // failed to load is not overwritten.
+    state.streams = [await demoStation()];
   }
   audio.volume = gain(state.volume);
 });

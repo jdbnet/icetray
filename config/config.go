@@ -34,6 +34,7 @@ type Config struct {
 
 	configPath string
 	imagesDir  string
+	firstRun   bool // no config existed when this one was loaded
 	mu         sync.RWMutex
 }
 
@@ -60,6 +61,7 @@ func LoadConfig(configDir string) (*Config, error) {
 			if err := cfg.Save(); err != nil {
 				return nil, fmt.Errorf("failed to create default config: %w", err)
 			}
+			cfg.firstRun = true
 			return cfg, nil
 		}
 		return nil, fmt.Errorf("failed to read config file: %w", err)
