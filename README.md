@@ -7,6 +7,37 @@
 
 </div>
 
+<p align="center">
+  <img src="img/screenshots/tour.webp" alt="A tour of IceTray: stations, now playing, history and adding a station" />
+</p>
+
+## Screenshots
+
+Click any screenshot to see it full size. All data shown is made up. These are from the web player.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="img/screenshots/stations.png"><img src="img/screenshots/stations.png" alt="Stations" /></a>
+      <br /><sub>Stations</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="img/screenshots/now-playing.png"><img src="img/screenshots/now-playing.png" alt="Now playing" /></a>
+      <br /><sub>Now playing</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="img/screenshots/history.png"><img src="img/screenshots/history.png" alt="Recently played" /></a>
+      <br /><sub>Recently played</sub>
+    </td>
+    <td width="50%" align="center">
+      <a href="img/screenshots/add-station.png"><img src="img/screenshots/add-station.png" alt="Adding a station" /></a>
+      <br /><sub>Adding a station</sub>
+    </td>
+  </tr>
+</table>
+
 ## Features
 
 - **Your own stations**: add them one at a time, or import an `.m3u`, `.m3u8` or `.pls` playlist. A playlist link works as a station address too. IceTray does not fetch station directories.
@@ -42,8 +73,6 @@ A web player served over HTTPS cannot play `http://` streams, because browsers b
 | N | Add a station |
 | H | History |
 | / | Search |
-
-![IceTray Screenshot](docs/screenshot.png)
 
 ## Downloads
 
